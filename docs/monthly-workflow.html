@@ -193,23 +193,33 @@ menu</li>
 <li>For each patient:
 <ul>
 <li>If this is a new patient: click <strong>Add Patient</strong> and
-enter their name or reference, start date, treatment type, and UDA/UOA
-value</li>
+enter their ID, initials, treatment type, and UOA value</li>
 <li>If this is an existing patient with activity this month: find their
-record and click <strong>Update</strong></li>
-<li>Record the band completed (or the stage reached, if using a staged
-treatment model)</li>
+record and click <strong>Edit</strong></li>
 </ul></li>
-<li>Once all patients are entered, check the <strong>Net NHS
-Pay</strong> total shown at the bottom of the view — this should match
-or closely approximate the NHS figure on your payslip after percentage
-deductions</li>
+<li>For lab fees, use the <strong>structured inputs</strong>:
+<ul>
+<li>Study model start/end fees</li>
+<li>Appliance fee (select type from dropdown)</li>
+<li>Retainer fee (select type from dropdown)</li>
+<li>Bracket fee — select Metal or Ceramic and the cost per arch is
+auto-filled from your bracket fee settings</li>
+</ul></li>
+<li>Check the <strong>Net NHS Pay</strong> total at the bottom</li>
 </ol>
-<blockquote>
-<p>If the figure does not match your payslip, go to Settings and check
-your NHS percentage for this practice. A common cause is a percentage
-that changed mid-contract without being updated in OrthoTrack.</p>
-</blockquote>
+<h3 id="payslip-check">Payslip Check</h3>
+<p>Switch to the <strong>Monthly Payslip</strong> tab:</p>
+<ol type="1">
+<li>Review the auto-filled credits (UOA value from your patient records)
+and debits (practice expenses at 55%, lab fees, materials)</li>
+<li>Enter any manual adjustments: withholding repayment, ERRBO, added
+benefits</li>
+<li>Compare the <strong>Total NHS Payable</strong> against your actual
+payslip</li>
+<li>If there is a variance, investigate before moving on — the most
+common causes are a missing patient entry or an incorrect
+percentage</li>
+</ol>
 <hr />
 <h2 id="step-2-ortho-private-patient-entries-5-min">Step 2: Ortho
 Private — Patient Entries (~5 min)</h2>
@@ -219,18 +229,28 @@ Private — Patient Entries (~5 min)</h2>
 <li>Select the correct practice and month</li>
 <li>For each patient:
 <ul>
-<li>Add or update <strong>instalments received</strong> — the amount
-actually collected, not invoiced</li>
-<li>Record any <strong>bad debt</strong> written off (an instalment that
-will not be recovered)</li>
-<li>Note any <strong>retention fee</strong> paid to the practice for the
-month</li>
+<li><strong>New patient</strong>: click <strong>Add Patient</strong>,
+select Full Payment or Instalments</li>
+<li>If <strong>Instalments</strong>: enter deposit, monthly amount,
+duration, and start date</li>
+<li><strong>Existing patient</strong>: mark this month’s instalment as
+received (tick the box in the payment schedule)</li>
 </ul></li>
-<li>Review the <strong>Outstanding Balances</strong> column — this shows
-what each patient still owes across their treatment plan</li>
+<li>Review the <strong>Outstanding Balances</strong> section — check for
+patients falling behind</li>
+<li>Check the <strong>Payment Reliability</strong> scores — amber or red
+scores may need a follow-up conversation with the patient or
+practice</li>
 </ol>
-<p>Keeping this up to date monthly makes it much easier to spot patients
-who have fallen behind on payments.</p>
+<h3 id="if-a-patient-has-stopped-paying">If a patient has stopped
+paying:</h3>
+<ul>
+<li>Enter a <strong>Bad Debt</strong> amount on their record</li>
+<li>If the debt is being written off, enter the
+<strong>Write-Off</strong> amount, date, and reason</li>
+<li>This feeds into the Bad Debt Summary at the bottom of the page and
+on the Dashboard</li>
+</ul>
 <hr />
 <h2 id="step-3-monthly-income-totals-5-min">Step 3: Monthly Income
 Totals (~5 min)</h2>
@@ -248,53 +268,82 @@ month (should match the total you entered in Step 2)</li>
 applicable</li>
 </ul></li>
 <li>If there are any direct overhead costs for this month that are not
-in the Expense Log (e.g., a one-off lab invoice paid directly), you can
-add them here</li>
+in the Expense Log, you can add them here</li>
 </ol>
 <p>These figures feed the P&amp;L view and the Tax Calculator.</p>
+<blockquote>
+<p><strong>Note</strong>: Expenses, Travel, and Subscriptions are
+tracked in their own views and automatically feed into your P&amp;L — do
+not re-enter them in Monthly Input.</p>
+</blockquote>
 <hr />
-<h2 id="step-4-expense-log-new-expenses-5-min">Step 4: Expense Log — New
-Expenses (~5 min)</h2>
+<h2 id="step-4-expenses-subscriptions-5-min">Step 4: Expenses &amp;
+Subscriptions (~5 min)</h2>
+<h3 id="expenses">Expenses</h3>
 <p>Log any professional expenses you paid this month. These reduce your
 taxable profit.</p>
 <ol type="1">
-<li>Open <strong>Expense Log</strong></li>
+<li>Open <strong>Expenses</strong> (the Expenses tab)</li>
 <li>Click <strong>Add Expense</strong> for each new item</li>
 <li>Common monthly expenses to check for:
 <ul>
 <li>Professional indemnity (if paid monthly)</li>
-<li>GDC registration (annual, but log it in the month it is paid)</li>
-<li>Subscriptions — BOS, BAOS, dental journals</li>
 <li>Equipment or software purchases</li>
 <li>Accountancy or bookkeeping fees</li>
 <li>CPD courses (if not in the Travel Log)</li>
 </ul></li>
 </ol>
 <blockquote>
-<p>For CPD travel and subsistence, use the <strong>Travel Log</strong>
-(Step 5) — do not duplicate entries across both.</p>
+<p>Expenses are global — they are not linked to a specific practice.
+This is how HMRC treats self-employed expenses.</p>
 </blockquote>
+<h3 id="subscriptions">Subscriptions</h3>
+<p>Switch to the <strong>Subscriptions</strong> tab:</p>
+<ol type="1">
+<li>If this is your first time, add your recurring professional
+subscriptions: GDC, RCS, BOS, ICO, DBS, etc.</li>
+<li>Each month, tick the <strong>Paid</strong> box when you have paid a
+subscription</li>
+<li>The total annual subscription cost feeds into your P&amp;L overheads
+automatically</li>
+</ol>
 <hr />
-<h2 id="step-5-travel-log-if-applicable">Step 5: Travel Log — If
-Applicable</h2>
-<p>If you attended a CPD course, conference, or study day this month
-that involved travel:</p>
+<h2 id="step-5-travel-courses-if-applicable">Step 5: Travel &amp;
+Courses — If Applicable</h2>
+<p>If you attended a CPD course, conference, or study day this
+month:</p>
 <ol type="1">
 <li>Open <strong>Travel Log</strong></li>
-<li>Click <strong>Add Entry</strong></li>
-<li>For each journey, enter:
+<li>Click <strong>Add Course</strong> and enter the course name,
+location, and registration fee</li>
+<li>Link it to the relevant <strong>CPD entry</strong> (if you have
+already logged the CPD)</li>
+<li>Under the course, click <strong>Add Entry</strong> for each travel
+or subsistence cost:
 <ul>
-<li>Date</li>
-<li>Purpose (e.g., “BOS study day, Birmingham”)</li>
-<li>Mode of transport</li>
-<li>Mileage (if driving) — OrthoTrack will calculate the HMRC mileage
-rate automatically</li>
-<li>Accommodation and subsistence costs, if relevant</li>
+<li>Travel: date, description (e.g. “Train London to Manchester”),
+amount, travel mode</li>
+<li>Subsistence: date, description (e.g. “Hotel 2 nights”), amount</li>
+</ul></li>
+<li>For each entry, select the <strong>payment method</strong>
+<ul>
+<li>If you paid with a personal card: OrthoTrack will flag
+“Reimbursement Required” — remember to claim this back</li>
 </ul></li>
 </ol>
-<p>Mileage claims and travel costs related to CPD are allowable business
-expenses. Regular commutes to your fixed practice locations are not
-allowable.</p>
+<h3 id="tax-deductibility">Tax Deductibility</h3>
+<p>OrthoTrack automatically highlights tax deductibility:</p>
+<ul>
+<li><strong>Green (Tax Deductible)</strong>: entries linked to a CPD
+course</li>
+<li><strong>Amber (Check Deductibility)</strong>: entries not linked to
+CPD — confirm they are for professional development</li>
+<li><strong>Red (Not Deductible)</strong>: travel on dates outside the
+course dates (e.g. staying an extra day for personal reasons)</li>
+</ul>
+<p>Check the <strong>Tax Deductible Total</strong> and
+<strong>Non-Deductible Total</strong> summary cards to make sure you are
+not accidentally claiming personal travel.</p>
 <hr />
 <h2 id="step-6-cpd-log-if-applicable">Step 6: CPD Log — If
 Applicable</h2>
@@ -306,14 +355,16 @@ Applicable</h2>
 <ul>
 <li>Date of activity</li>
 <li>Activity title and provider</li>
-<li>Number of verifiable hours</li>
+<li>Subject (select from the 19 GDC required topics, or “Other”)</li>
 <li>GDC learning outcome (A, B, C, or D)</li>
+<li>Number of hours (verifiable or non-verifiable)</li>
 <li>Where your evidence is stored (e.g., “Certificate in Google Drive —
 2025 folder”)</li>
 <li>Any reflection notes (optional, but good practice for the GDC)</li>
 </ul></li>
-<li>Check your total hours for the current GDC cycle — the tracker will
-show your progress against the 75-hour requirement</li>
+<li>Link to a <strong>PDP goal</strong> if relevant</li>
+<li>Check the topic chips at the top — green means covered, grey means
+not yet covered in this cycle</li>
 </ol>
 <hr />
 <h2 id="step-7-nhs-pension-check-your-payslip-2-min">Step 7: NHS Pension
@@ -328,6 +379,8 @@ this is your pension contribution deducted at source</li>
 income)</li>
 <li>The <strong>actual superannuation deducted</strong> as shown on your
 payslip</li>
+<li>Set contribution rate to <strong>Auto</strong> (recommended) or
+enter manually</li>
 </ul></li>
 <li>Check the traffic light:
 <ul>
@@ -347,16 +400,34 @@ resolve.</p>
 <p>Open the <strong>Dashboard</strong> view for a summary of the month
 just entered:</p>
 <ul>
-<li><strong>Monthly earnings</strong> — net income for the month vs your
-running average</li>
-<li><strong>UOA progress</strong> — units delivered this month and
-year-to-date vs annual target</li>
+<li><strong>Monthly earnings</strong> — net income for the month</li>
+<li><strong>Annual earnings</strong> — year-to-date total</li>
+<li><strong>Private income vs goal</strong> — progress towards your
+annual private income target</li>
+<li><strong>UOA progress</strong> — units delivered year-to-date vs
+annual target</li>
 <li><strong>CPD hours</strong> — hours logged in the current GDC
 cycle</li>
-<li><strong>Net profit</strong> — taxable profit for the month and
-year-to-date</li>
-<li><strong>Tax estimate</strong> — the amount you should consider
-setting aside for your next tax bill</li>
+<li><strong>Net profit</strong> — taxable profit year-to-date</li>
+</ul>
+<h3 id="check-alerts">Check Alerts</h3>
+<p>Review any coloured alert banners at the top of the Dashboard:</p>
+<ul>
+<li><strong>Missed instalments</strong> (red) — follow up with the
+relevant patient or practice</li>
+<li><strong>UOA target at risk</strong> (amber) — you may need to
+increase your clinical sessions</li>
+<li><strong>Reimbursements pending</strong> (amber) — personal expenses
+that need claiming back</li>
+<li><strong>Pension mismatch</strong> (red) — investigate with your
+practice manager</li>
+</ul>
+<h3 id="check-forecasts">Check Forecasts</h3>
+<ul>
+<li>The <strong>Income Forecast</strong> chart shows predicted income
+for the next 3 months based on your instalment plans and UOA pace</li>
+<li>The <strong>Year-on-Year Comparison</strong> chart shows how this
+year compares to last year month by month</li>
 </ul>
 <p>If any figures look unexpectedly high or low, return to the relevant
 view and check your entries.</p>
@@ -408,6 +479,17 @@ HMRC</strong></li>
 <p>For first-time setup, see the <a href="hmrc-registration.md">HMRC
 Registration guide</a>.</p>
 <hr />
+<h2 id="end-of-quarter-download-pdf-report">End of Quarter: Download PDF
+Report</h2>
+<p>After submitting to HMRC, generate a report for your accountant:</p>
+<ol type="1">
+<li>Open <strong>P&amp;L</strong></li>
+<li>Select the relevant month (or review the full quarter)</li>
+<li>Click <strong>Download PDF Report</strong></li>
+<li>Email the PDF to your accountant with a note: “Quarter X figures
+enclosed — net profit £X, YTD £Y”</li>
+</ol>
+<hr />
 <h2 id="tips">Tips</h2>
 <ul>
 <li><strong>Set a recurring calendar reminder</strong> on the 5th of
@@ -425,6 +507,11 @@ year-end.</li>
 <li><strong>Don’t wait for the payslip</strong> if you know your private
 income — you can enter private figures immediately and add NHS figures
 once your payslip arrives.</li>
+<li><strong>Check the Dashboard alerts weekly</strong> — missed
+instalments and UOA risk are time-sensitive and easier to resolve
+early.</li>
+<li><strong>Download a PDF report at the end of each quarter</strong> —
+your accountant will appreciate a consistent, professional format.</li>
 </ul>
 </body>
 </html>

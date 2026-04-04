@@ -6,13 +6,18 @@ OrthoTrack is a private, browser-based financial dashboard built specifically fo
 
 ## What OrthoTrack Does
 
-- **Tracks NHS and private patient income** across multiple practices, with per-patient records and automatic net pay calculations
-- **Calculates profit and loss** each month — turnover, cost of sales, gross profit, overheads, and net profit — in a format your accountant will recognise
-- **Monitors NHS pension contributions** against your payslip deductions and flags discrepancies before they become problems
-- **Tracks CPD hours and GDC compliance** across all four learning outcomes, with PDP goal linking and evidence logging
-- **Logs professional expenses and travel** in the categories HMRC recognises, ready for your self-assessment return
-- **Tracks UOA (Units of Orthodontic Activity)** progress against your contract target, with monthly trend charts
-- **Estimates your tax liability** each quarter and supports Making Tax Digital (MTD) quarterly submissions directly to HMRC
+- **Tracks NHS income with payslip reconstruction** — credit/debit model matching your actual payslip, with structured lab fee inputs (study models, appliances, retainers, bracket fees)
+- **Tracks private patient income with instalment management** — payment schedules, missed payment detection, reliability scoring, and bad debt tracking
+- **Calculates profit and loss** with cash or accrual basis — turnover, cost of sales, gross profit, overheads, and net profit in a format your accountant will recognise
+- **Monitors NHS pension contributions** against your payslip deductions and flags discrepancies with a traffic light system
+- **Tracks CPD hours and GDC compliance** across all four learning outcomes, with 19 required topics, PDP goal linking, and evidence logging
+- **Manages expenses, subscriptions, and travel** — global expense tracking, structured subscription management (GDC, RCS, BOS), and per-course travel with tax deductibility highlighting
+- **Tracks UOA progress** with date-based rates, monthly trend charts, and target forecasting
+- **Forecasts income** 3–6 months ahead based on instalment plans and UOA pace
+- **Compares year-on-year performance** — monthly and YTD comparisons against the previous year
+- **Alerts you** to missed instalments, UOA target risk, pending reimbursements, and pension mismatches
+- **Estimates your tax liability** each quarter and supports Making Tax Digital (MTD ITSA) quarterly submissions directly to HMRC
+- **Generates accountant-ready PDF reports** — professional P&L statements with NHS/private breakdowns, expense summaries, and tax estimates
 - **Stores everything locally in your browser** — no cloud account, no subscription, no third party ever sees your data
 
 ---
@@ -103,8 +108,8 @@ Full instructions: [docs/hmrc-registration.md](docs/hmrc-registration.md)
 |-----------|-----------|
 | UI Framework | React 18 |
 | Build Tool | Vite |
-| Styling | Tailwind CSS |
-| Charts | Chart.js |
+| Styling | Tailwind CSS v4 |
+| Charts | Chart.js + react-chartjs-2 |
 | Local Storage | IndexedDB (via `idb`) |
 | PDF Export | jsPDF |
 | Icons | lucide-react |
@@ -118,6 +123,8 @@ OrthoTrack stores all your data in your browser's **IndexedDB** — a private, l
 The only exception is when you choose to submit a quarterly MTD return: at that point, the relevant figures are sent directly to HMRC's servers over an encrypted connection. No other data is transmitted.
 
 **Practical implication**: if you clear your browser's site data, your OrthoTrack data will be deleted. Export your data regularly as a backup. See Settings → Export All Data.
+
+For full privacy and GDPR guidance, see the [Setup Guide](docs/setup-guide.md).
 
 ---
 

@@ -78,23 +78,59 @@ Under **Practices**, click **Add Practice** and fill in:
 
 These percentages are used throughout the app to calculate your net income automatically. If you are unsure of the exact split, check your associate agreement or ask your practice manager.
 
-Repeat for each practice you work at.
+Repeat for each practice you work at (up to 3).
 
-### 2. Set Your GDC CPD Cycle Dates
+### 2. Set Your Bracket Fees
 
-Still in **Settings**, find **CPD Cycle**.
+Still in **Settings**, find **Bracket Fees (Materials)**.
+
+Click **Add Bracket Fee** and enter:
+
+- **Material** — Metal or Ceramic
+- **Cost per arch** — the fee charged per arch
+- **Effective from** — the date this fee applies from
+- **Effective to** — leave blank if this is the current fee
+
+If your bracket fees change over time (e.g. a price increase in April), add a new entry with the new date. OrthoTrack automatically uses the correct fee based on each patient's treatment date.
+
+### 3. Set Your GDC CPD Cycle Dates
+
+In **Settings**, find **CPD Cycle**.
 
 Enter the start and end dates of your current GDC five-year CPD cycle. This allows the CPD Tracker to show how many hours you have completed and how many remain across the full cycle.
 
 If you are unsure of your cycle dates, log in to the [GDC website](https://www.gdc-uk.org) — your cycle start date is shown in your account.
 
-### 3. Set Your Annual UOA Requirement
+### 4. Set Your Annual UOA Requirement
 
 In **Settings**, find **UOA Target**.
 
 Enter your annual UOA (Units of Orthodontic Activity) target as set out in your NHS contract. This figure is used to calculate your progress in the UOA Tracker view.
 
 If you work at more than one NHS practice, enter the combined annual target.
+
+### 5. Set Your UOA Rate(s)
+
+Go to **UOA Tracker** and find the **Rate History** section.
+
+Click **Add Rate** and enter your £ per UOA and the date it applies from. If your rate changes (e.g. annual contract renegotiation), add a new entry — OrthoTrack automatically uses the correct rate based on date.
+
+### 6. Set Your Private Income Goal (Optional)
+
+In **Settings**, find **Private Income Goal**.
+
+Enter your annual private income target. The Dashboard and Ortho Private views will show your progress towards this goal throughout the year.
+
+### 7. Choose Your Accounting Method
+
+In **Settings**, find **Accounting Method**.
+
+Choose between:
+
+- **Cash Basis** (recommended for most associates) — records income when you receive it and expenses when you pay them
+- **Accrual Basis** — records income when you earn it (work done) and expenses when incurred, regardless of when cash changes hands
+
+If you are unsure, use Cash Basis — this is what most self-employed dentists use and what HMRC expects by default for MTD.
 
 ---
 
@@ -105,11 +141,12 @@ Once set up, OrthoTrack is designed to take around 15–30 minutes per month to 
 The full step-by-step process is in the [Monthly Workflow guide](monthly-workflow.md). In summary:
 
 1. Update patient records (Ortho NHS and Ortho Private views)
-2. Enter your monthly income totals (Monthly Input)
-3. Log any new expenses (Expense Log)
-4. Log CPD and travel if applicable
-5. Enter your NHS pension deduction from your payslip
-6. Review the Dashboard
+2. Check your NHS payslip against the Payslip tab
+3. Enter your monthly income totals (Monthly Input)
+4. Log any new expenses or subscriptions
+5. Log CPD and travel if applicable
+6. Enter your NHS pension deduction from your payslip
+7. Review the Dashboard and check any alerts
 
 ---
 
@@ -122,10 +159,124 @@ The **P&L view** (Profit and Loss) gives you a monthly and cumulative view of yo
 | **Turnover** | Your total gross income — NHS income, private fees, and any locum work, before any deductions |
 | **Cost of Sales** | Direct costs tied to earning that income — primarily lab fees and materials. If the practice deducts these from your gross, they appear here |
 | **Gross Profit** | Turnover minus Cost of Sales. This is what you actually earned from clinical work after direct costs |
-| **Overheads** | Your business running costs — professional indemnity, GDC registration, CPD courses, travel, equipment, accountancy fees |
+| **Overheads** | Your business running costs — professional indemnity, GDC registration, CPD courses, travel, equipment, accountancy fees, subscriptions |
 | **Net Profit** | Gross Profit minus Overheads. This is your taxable profit — the figure your accountant and HMRC will use |
 
 Your net profit is the most important number in the app. It is what drives your tax estimate.
+
+### Cash vs Accrual
+
+The P&L view has a toggle at the top: **Cash Basis** or **Accrual Basis**. When using accrual, an additional section shows:
+
+- **Income Earned** — the value of work you did this period
+- **Income Received** — the cash you actually received
+- **Variance** — the difference between the two
+
+This helps you understand the gap between what you have earned and what you have been paid, which is particularly useful for private work where patients pay in instalments.
+
+### Year-on-Year Comparison
+
+Below the P&L statement, a comparison table shows your figures against the same period last year. Improvements are shown in green, declines in red. This is useful for spotting trends and for discussions with your accountant.
+
+### PDF Report
+
+Click **Download PDF Report** to generate a professional, accountant-ready PDF of your P&L. This includes:
+
+- Full P&L statement with all line items
+- NHS and private income breakdowns
+- Expense summary by category
+- Year-on-year comparison
+- Estimated tax liability
+
+You can send this directly to your accountant each month or quarter.
+
+---
+
+## Ortho NHS — Payslip Reconstruction
+
+The Ortho NHS view has two tabs:
+
+### Patient Records Tab
+Track each NHS patient with structured lab fee inputs:
+
+- **Study model fees** (start and end)
+- **Appliance fees** by type
+- **Retainer fees** by type
+- **Bracket fees** — select Metal or Ceramic, and the cost per arch is automatically filled from your bracket fee settings based on the treatment date
+
+### Monthly Payslip Tab
+Reconstructs your NHS payslip using a credit/debit model:
+
+**Credits**: UOA value, withholding repayment, other credits
+**Debits**: Practice expenses (default 55%), materials, lab fees, overpayment, superannuation, ERRBO, added benefits
+
+This lets you verify that your payslip matches what you expect. If the calculated total does not match your actual payslip, you know something needs investigating.
+
+---
+
+## Ortho Private — Instalment Tracking
+
+When adding a private patient, choose the payment type:
+
+### Full Payment
+Enter the total fee. Net payable is calculated immediately.
+
+### Instalments
+Enter the deposit, monthly instalment amount, duration, and start date. OrthoTrack then:
+
+- **Generates a payment schedule** showing what is expected each month
+- **Tracks payments received** — tick the box each month when payment arrives
+- **Flags missed or late payments** automatically
+- **Shows a reliability score** per patient (0–100) based on their payment history
+- **Shows outstanding balances** with a progress bar
+
+### Practice Payment Behaviour
+Choose whether the practice is paid 50% upfront as the patient pays, or the payment is spread across the instalment plan. This affects your net income timing.
+
+### Bad Debt & Write-Offs
+If a patient stops paying, record the bad debt and write-off amounts. The Dashboard shows your total lost income so you can monitor this over time.
+
+### Private Income Goal
+Set an annual private income goal in Settings. The Ortho Private view and Dashboard show your progress throughout the year.
+
+---
+
+## Expenses & Subscriptions
+
+All expenses are tracked centrally — they are not linked to a specific practice. This matches how HMRC treats self-employed expenses.
+
+### Expense Log
+For one-off or irregular expenses: courses, equipment, accountancy fees, indemnity, etc.
+
+### Subscriptions Tab
+For recurring professional subscriptions with structured categories:
+
+- **GDC** registration
+- **RCS**, **BOS**, **ICO**, **DBS** membership
+- **Other** (journals, software, etc.)
+
+Each subscription has an amount and due date. Tick when paid. The total feeds into your P&L overheads automatically.
+
+---
+
+## Travel & Courses
+
+Travel is now organised by **course or event**. For each course or conference:
+
+1. Create the course (name, location, registration fee)
+2. Add individual travel and subsistence entries under it
+
+### Tax Deductibility
+
+OrthoTrack highlights whether each travel entry is likely tax-deductible:
+
+- **Green — Tax Deductible**: Entries linked to a CPD course are automatically marked as deductible
+- **Amber — Check Deductibility**: Entries not linked to CPD — confirm they are for professional development
+- **Red — Not Deductible**: Travel on dates outside the course dates (e.g. extending a trip for personal reasons)
+
+### Reimbursement Tracking
+
+If you pay for travel with a personal card (e.g. Amex), OrthoTrack flags it as "Reimbursement Required" so you remember to claim it back from the business account.
 
 ---
 
@@ -186,8 +337,42 @@ OrthoTrack will calculate what the deduction *should* be based on the current NH
 - The tracker shows your UOAs delivered each month alongside your annual target
 - A progress bar shows how far through your contract year you are and how many UOAs you have completed
 - If your rate is behind target, the tracker will flag this so you can plan accordingly
+- The **Rate History** section shows your £ per UOA over time — add new rates when your contract terms change
 
 Falling significantly below target can trigger a clawback from NHS England, so it is worth monitoring this monthly rather than only at year-end.
+
+---
+
+## Dashboard
+
+The Dashboard is a read-only summary — you do not enter any data here. It shows:
+
+### Key Figures
+- Monthly and annual earnings
+- Net income (profit after all expenses)
+- Private income vs your goal
+- UOA progress and CPD hours
+- Outstanding private balances
+- NHS pension status
+
+### Alerts
+The Dashboard shows coloured alerts when something needs your attention:
+
+- **Missed instalments** (red) — private patients who have missed payments
+- **UOA target at risk** (amber) — your UOA run rate is below what is needed to meet your annual target
+- **Reimbursements pending** (amber) — personal expenses that need to be claimed back
+- **Pension mismatch** (red) — your NHS pension deduction does not match expectations
+
+### Charts
+- Monthly income trend (NHS vs private)
+- Income forecast for the next 3 months
+- Year-on-year comparison (this year vs last year)
+- Practice performance breakdown (if multiple practices)
+
+### Financial Summary
+- Estimated tax owed
+- Bad debt and write-off totals
+- Forecast end-of-year income
 
 ---
 
@@ -220,8 +405,9 @@ The Tax Calculator uses your P&L figures to estimate:
 **The figures look wrong**
 
 1. Go to **Settings** and check that your practice percentages are correct. A wrong NHS % is the most common cause of incorrect income calculations.
-2. Check the Monthly Input view for the relevant month — make sure gross income figures have been entered correctly.
-3. If you have recently changed browsers or devices, your data will not have carried over (data is stored locally in each browser).
+2. Check that your bracket fees are set correctly with the right dates.
+3. Check the Monthly Input view for the relevant month — make sure gross income figures have been entered correctly.
+4. If you have recently changed browsers or devices, your data will not have carried over (data is stored locally in each browser).
 
 **I can't see my data on a different device**
 
@@ -234,3 +420,7 @@ OrthoTrack does not have an undo function. If you export your data regularly (qu
 **The app seems slow or something is not loading**
 
 Try a hard refresh: press `Ctrl + Shift + R` (Windows) or `Cmd + Shift + R` (Mac). If the problem persists, clear your browser cache for the app's URL and reload.
+
+**Dashboard alerts are showing that I haven't seen before**
+
+Alerts are generated automatically based on your data. Check the specific alert — it will tell you what needs attention (e.g. missed instalment, UOA pace, pension mismatch). Each alert links to the relevant view where you can investigate.
