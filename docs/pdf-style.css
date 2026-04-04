@@ -1,0 +1,200 @@
+/* OrthoTrack — Professional PDF Stylesheet */
+
+@page {
+  size: A4;
+  margin: 28mm 22mm 28mm 22mm;
+  @top-right {
+    content: "OrthoTrack";
+    font-family: 'Helvetica Neue', 'Inter', sans-serif;
+    font-size: 7.5pt;
+    color: #94a3b8;
+    letter-spacing: 0.5px;
+  }
+  @bottom-center {
+    content: counter(page);
+    font-family: 'Helvetica Neue', 'Inter', sans-serif;
+    font-size: 7.5pt;
+    color: #94a3b8;
+  }
+  @bottom-right {
+    content: "Confidential";
+    font-family: 'Helvetica Neue', 'Inter', sans-serif;
+    font-size: 6.5pt;
+    color: #cbd5e1;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+}
+
+@page :first {
+  margin-top: 35mm;
+  @top-right { content: none; }
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-size: 9.5pt;
+  color: #1e293b;
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  font-family: 'Helvetica Neue', -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.7;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+}
+
+/* ─── Hide pandoc auto-generated title (duplicate of markdown h1) ─── */
+header#title-block-header { display: none; }
+.title { display: none; }
+
+/* ─── Title ─── */
+h1 {
+  font-size: 24pt;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.6px;
+  margin: 0 0 4pt 0;
+  padding-bottom: 16pt;
+  border-bottom: 3.5px solid #2563eb;
+  page-break-after: avoid;
+}
+
+h1 + hr { display: none; }
+h1 + p { font-size: 10pt; color: #64748b; margin-top: 8pt; }
+
+/* ─── H2 ─── */
+h2 {
+  font-size: 13pt;
+  font-weight: 700;
+  color: #1e40af;
+  margin: 26pt 0 8pt 0;
+  padding: 0 0 5pt 0;
+  border-bottom: 1.5px solid #dbeafe;
+  page-break-after: avoid;
+  letter-spacing: -0.15px;
+}
+
+/* ─── H3 ─── */
+h3 {
+  font-size: 11pt;
+  font-weight: 600;
+  color: #334155;
+  margin: 18pt 0 6pt 0;
+  page-break-after: avoid;
+}
+
+h4 {
+  font-size: 10pt;
+  font-weight: 600;
+  color: #475569;
+  margin: 14pt 0 4pt 0;
+  page-break-after: avoid;
+}
+
+/* ─── Body ─── */
+p { margin: 0 0 7pt 0; orphans: 3; widows: 3; }
+strong { font-weight: 600; color: #0f172a; }
+
+a { color: #2563eb; text-decoration: none; border-bottom: 0.5px solid #93c5fd; }
+
+/* ─── Lists ─── */
+ul, ol { margin: 4pt 0 10pt 0; padding-left: 16pt; }
+li { margin-bottom: 3pt; line-height: 1.6; }
+li > ul, li > ol { margin-top: 2pt; margin-bottom: 2pt; }
+
+/* ─── Tables ─── */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 10pt 0 14pt 0;
+  font-size: 8.5pt;
+  border: 1px solid #e2e8f0;
+  border-radius: 4pt;
+  overflow: hidden;
+  page-break-inside: auto;
+}
+
+thead { display: table-header-group; }
+
+thead tr { background: linear-gradient(180deg, #f8fafc, #f1f5f9); }
+
+th {
+  font-weight: 600;
+  color: #1e293b;
+  text-align: left;
+  padding: 8pt 10pt;
+  border-bottom: 2px solid #cbd5e1;
+  font-size: 8pt;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+td {
+  padding: 6pt 10pt;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+  color: #334155;
+}
+
+tr:nth-child(even) { background-color: #fafbfc; }
+tbody tr { page-break-inside: avoid; }
+
+/* ─── Code ─── */
+code {
+  font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  font-size: 8pt;
+  background-color: #f1f5f9;
+  color: #334155;
+  padding: 1.5pt 5pt;
+  border-radius: 3pt;
+  border: 0.5px solid #e2e8f0;
+}
+
+pre {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6pt;
+  padding: 12pt 16pt;
+  font-size: 8pt;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  page-break-inside: avoid;
+  margin: 8pt 0 14pt 0;
+}
+
+pre code { background: none; border: none; padding: 0; }
+
+/* ─── Blockquotes (callouts) ─── */
+blockquote {
+  margin: 12pt 0;
+  padding: 10pt 14pt 10pt 16pt;
+  background-color: #eff6ff;
+  border-left: 4px solid #3b82f6;
+  border-radius: 0 6pt 6pt 0;
+  color: #1e40af;
+  font-size: 9pt;
+  line-height: 1.6;
+}
+
+blockquote p { margin: 0 0 4pt 0; }
+blockquote p:last-child { margin: 0; }
+
+/* ─── Horizontal Rules ─── */
+hr {
+  border: none;
+  border-top: 1px solid #e2e8f0;
+  margin: 22pt 0;
+}
+
+/* ─── Page Breaks ─── */
+h2 { page-break-before: auto; }
+
+img { max-width: 100%; height: auto; }
