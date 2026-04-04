@@ -4,6 +4,52 @@ Welcome to OrthoTrack. This guide will walk you through setting up the app and e
 
 ---
 
+## Your Data & Privacy
+
+**This section is important. Please read it before entering any patient or financial information.**
+
+### Where is your data stored?
+
+All data you enter into OrthoTrack is stored **on your own device, inside your browser**. It uses a browser technology called IndexedDB — a private, local storage area that no one else can access.
+
+- **No data is stored in the cloud.**
+- **No data is sent to any server** (except HMRC, when you choose to submit a quarterly MTD return — that submission goes directly to HMRC over an encrypted connection).
+- **No third party — including your developer — can see your data.**
+
+Think of it like a spreadsheet saved to your hard drive, but inside your browser.
+
+### What this means in practice
+
+| Situation | What happens |
+|-----------|-------------|
+| You close the browser tab | Data is saved automatically — nothing is lost |
+| You use a different browser on the same device | A separate empty database — data does not transfer |
+| You use a different device (e.g. home vs. work laptop) | Data does not sync — you must export and import manually |
+| You clear your browser's site data or cache | **Your OrthoTrack data will be deleted** — always keep a backup |
+| You uninstall and reinstall Chrome | Data may be lost — always keep a backup |
+
+### Backing up your data
+
+Because data is stored locally, **you are responsible for your own backups**.
+
+Go to **Settings → Export All Data** to download a complete backup as a JSON file. Store it somewhere safe — Google Drive, an encrypted USB drive, or email it to yourself. Do this at least quarterly.
+
+To restore from a backup: **Settings → Import Data**, then select your backup file.
+
+### Patient data and GDPR
+
+OrthoTrack stores patient identifiers (ID numbers and initials) as part of the NHS and private treatment records. As a registered dental professional, you are a **data controller** under UK GDPR for this information.
+
+**Recommendations:**
+- Use patient ID numbers and initials only — do not enter full names, dates of birth, or NHS numbers.
+- Make sure the device you use OrthoTrack on is password-protected and has full-disk encryption enabled (on by default on modern Macs and Windows 11 devices).
+- If you stop using a device, go to **Settings → Clear All Data** before disposing of or transferring the device.
+- Consider noting OrthoTrack in your practice's data register as a locally-held processing tool.
+
+If you have questions about your GDPR obligations, speak to your practice's data protection lead or the Information Commissioner's Office (ICO): ico.org.uk.
+
+---
+
 ## Before You Start
 
 You will need:

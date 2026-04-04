@@ -25,11 +25,9 @@ const MONTH_OPTIONS = [
 ]
 
 const OVERHEAD_FIELDS = [
-  { key: 'subscriptions', label: 'Subscriptions' },
   { key: 'indemnity', label: 'Indemnity' },
   { key: 'accountancy', label: 'Accountancy' },
   { key: 'training', label: 'Training' },
-  { key: 'travel', label: 'Travel' },
   { key: 'homeOffice', label: 'Home Office' },
   { key: 'computer', label: 'Computer' },
   { key: 'clothing', label: 'Clothing' },
@@ -49,11 +47,9 @@ const EMPTY_FORM = {
   therapistFees: '',
   nhsClawback: '',
   superannuation: '',
-  subscriptions: '',
   indemnity: '',
   accountancy: '',
   training: '',
-  travel: '',
   homeOffice: '',
   computer: '',
   clothing: '',
@@ -168,11 +164,9 @@ export default function MonthlyInput() {
         therapistFees: record.therapistFees ?? '',
         nhsClawback: record.nhsClawback ?? '',
         superannuation: record.superannuation ?? '',
-        subscriptions: record.subscriptions ?? '',
         indemnity: record.indemnity ?? '',
         accountancy: record.accountancy ?? '',
         training: record.training ?? '',
-        travel: record.travel ?? '',
         homeOffice: record.homeOffice ?? '',
         computer: record.computer ?? '',
         clothing: record.clothing ?? '',
@@ -231,8 +225,8 @@ export default function MonthlyInput() {
       <div className="flex gap-3 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-4 mb-6">
         <Info className="shrink-0 mt-0.5 text-indigo-500 dark:text-indigo-400" size={16} />
         <p className="text-sm text-indigo-700 dark:text-indigo-300">
-          Expense Log and Travel Log entries are automatically included in your P&L — no need to
-          re-enter them here.
+          Expenses, Travel, and Subscriptions are tracked in their own views and automatically feed
+          into your P&L.
         </p>
       </div>
 
@@ -342,9 +336,8 @@ export default function MonthlyInput() {
         {/* Overheads */}
         <SectionHeading>Overheads (Direct Monthly)</SectionHeading>
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-3 -mt-2">
-          Enter amounts not already captured in your Expense Log or Travel Log: subscriptions,
-          indemnity, accountancy, training, travel, home office, computer, clothing, laundry,
-          telephone, printing, donations, depreciation.
+          These are direct monthly overheads. For individual expense tracking, use the Expense Log.
+          For subscriptions (GDC, BOS, etc.), use Subscriptions in the Expense view.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {OVERHEAD_FIELDS.map(({ key, label }) => (

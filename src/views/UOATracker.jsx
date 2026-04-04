@@ -1,5 +1,17 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react'
-import { TrendingUp, TrendingDown, Target, PoundSterling, Activity, BarChart2 } from 'lucide-react'
+import {
+  TrendingUp,
+  TrendingDown,
+  Target,
+  PoundSterling,
+  Activity,
+  Plus,
+  Pencil,
+  Trash2,
+  Save,
+  X,
+  Info,
+} from 'lucide-react'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -13,7 +25,17 @@ import {
   Filler,
 } from 'chart.js'
 import { Bar, Line } from 'react-chartjs-2'
-import { getNHSPatients, getAllSettings, setSetting } from '../data/storage'
+import {
+  getNHSPatients,
+  getAllSettings,
+  setSetting,
+  getUOARates,
+  getUOARateForDate,
+  addUOARate,
+  updateUOARate,
+  deleteUOARate,
+  getPractices,
+} from '../data/storage'
 import { calcUOA, formatCurrency, monthName } from '../data/calculations'
 import { usePractice } from '../context/PracticeContext'
 import KPITile from '../components/common/KPITile'
@@ -33,9 +55,11 @@ const MONTH_LABELS = Array.from({ length: 12 }, (_, i) => monthName(i + 1).slice
 
 const DEFAULT_CONFIG = {
   annualUoaTarget: 1200,
-  uoaRate: 28.51,
   withholdingPct: 20,
 }
+
+const inputCls =
+  'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -45,12 +69,15 @@ function extractUoasFromPatients(patients) {
   return patients.reduce((sum, p) => sum + (Number(p.uoas) || 0), 0)
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Config Panel
-// ─────────────────────────────────────────────────────────────────────────────
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const d = new Date(dateStr + 'T00:00:00')
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
 
-const inputCls =
-  'w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400'
+// ─────────────────────────────────────────────────────────────────────────────
+// Config Panel (Annual Target + Withholding only — rate managed via Rate History)
+// ─────────────────────────────────────────────────────────────────────────────
 
 function ConfigPanel({ config, onChange }) {
   const [draft, setDraft] = useState(config)
@@ -61,7 +88,6 @@ function ConfigPanel({ config, onChange }) {
   const handleSave = async () => {
     await Promise.all([
       setSetting('uoaAnnualTarget', draft.annualUoaTarget),
-      setSetting('uoaRate', draft.uoaRate),
       setSetting('uoaWithholdingPct', draft.withholdingPct),
     ])
     onChange(draft)
@@ -72,7 +98,7 @@ function ConfigPanel({ config, onChange }) {
   return (
     <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-5 shadow-sm">
       <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200 mb-4">Configuration</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             Annual UOA Requirement
@@ -83,19 +109,6 @@ function ConfigPanel({ config, onChange }) {
             min="0"
             value={draft.annualUoaTarget}
             onChange={(e) => setDraft((d) => ({ ...d, annualUoaTarget: Number(e.target.value) || 0 }))}
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-            UOA Rate (£ per UOA)
-          </label>
-          <input
-            type="number"
-            className={inputCls}
-            step="0.01"
-            min="0"
-            value={draft.uoaRate}
-            onChange={(e) => setDraft((d) => ({ ...d, uoaRate: Number(e.target.value) || 0 }))}
           />
         </div>
         <div>
@@ -127,10 +140,205 @@ function ConfigPanel({ config, onChange }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// UOA Rate History Panel
+// ─────────────────────────────────────────────────────────────────────────────
+
+function RateModal({ initial, onSave, onClose }) {
+  const [rate, setRate] = useState(initial ? initial.rate : '')
+  const [effectiveFrom, setEffectiveFrom] = useState(initial ? initial.effectiveFrom : '')
+  const [error, setError] = useState('')
+
+  function handleSave() {
+    if (!rate || Number(rate) <= 0) { setError('Rate must be greater than 0.'); return }
+    if (!effectiveFrom) { setError('Effective from date is required.'); return }
+    onSave({
+      ...(initial ? { id: initial.id } : {}),
+      rate: Number(rate),
+      effectiveFrom,
+    })
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-gray-900 shadow-2xl p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-semibold text-gray-900 dark:text-white">
+            {initial ? 'Edit UOA Rate' : 'Add UOA Rate'}
+          </h3>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+            <X size={18} />
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-3 py-2">
+            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Rate (£ per UOA)</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              className={inputCls}
+              value={rate}
+              onChange={(e) => setRate(e.target.value)}
+              placeholder="e.g. 28.51"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Effective From</label>
+            <input
+              type="date"
+              className={inputCls}
+              value={effectiveFrom}
+              onChange={(e) => setEffectiveFrom(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 mt-6">
+          <button
+            onClick={onClose}
+            className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 px-3 py-2 text-sm font-medium transition-colors"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleSave}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 text-sm font-medium transition-colors"
+          >
+            <Save size={14} />
+            {initial ? 'Update' : 'Add Rate'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function RateHistoryPanel({ rates, onAdd, onEdit, onDelete }) {
+  const [showModal, setShowModal] = useState(false)
+  const [editing, setEditing] = useState(null)
+
+  function handleSave(rateData) {
+    if (editing) {
+      onEdit(rateData)
+    } else {
+      onAdd(rateData)
+    }
+    setShowModal(false)
+    setEditing(null)
+  }
+
+  return (
+    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm overflow-hidden">
+      <div className="px-5 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+        <div>
+          <h2 className="font-semibold text-gray-900 dark:text-white">UOA Rate History</h2>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+            Date-based rates. The most recent rate effective on or before the current date is used for calculations.
+          </p>
+        </div>
+        <button
+          onClick={() => { setEditing(null); setShowModal(true) }}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 text-sm font-medium transition-colors"
+        >
+          <Plus size={14} />
+          Add Rate
+        </button>
+      </div>
+
+      {rates.length === 0 ? (
+        <div className="px-5 py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+          No UOA rates configured. Add your first rate to get started.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800 text-sm">
+            <thead className="bg-gray-50 dark:bg-gray-800">
+              <tr>
+                {['Rate (£)', 'Effective From', 'Status', 'Actions'].map((h) => (
+                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50 dark:divide-gray-800 bg-white dark:bg-gray-900">
+              {rates.map((r, idx) => {
+                const today = new Date().toISOString().slice(0, 10)
+                const isNext = idx < rates.length - 1 ? rates[idx + 1].effectiveFrom > today : true
+                const isCurrent = r.effectiveFrom <= today && isNext
+
+                return (
+                  <tr key={r.id} className={`hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors ${isCurrent ? 'bg-blue-50/50 dark:bg-blue-900/10' : ''}`}>
+                    <td className="px-4 py-2.5 font-medium text-gray-900 dark:text-white">
+                      {formatCurrency(r.rate)}
+                    </td>
+                    <td className="px-4 py-2.5 text-gray-700 dark:text-gray-300">
+                      {formatDate(r.effectiveFrom)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      {isCurrent ? (
+                        <span className="inline-flex items-center rounded-full bg-green-100 dark:bg-green-900/30 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
+                          Current
+                        </span>
+                      ) : r.effectiveFrom > today ? (
+                        <span className="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                          Future
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+                          Past
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => { setEditing(r); setShowModal(true) }}
+                          className="text-blue-500 hover:text-blue-700 dark:hover:text-blue-300"
+                          title="Edit"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          onClick={() => onDelete(r.id)}
+                          className="text-red-500 hover:text-red-700 dark:hover:text-red-300"
+                          title="Delete"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {showModal && (
+        <RateModal
+          initial={editing}
+          onSave={handleSave}
+          onClose={() => { setShowModal(false); setEditing(null) }}
+        />
+      )}
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Monthly Entry Table
 // ─────────────────────────────────────────────────────────────────────────────
 
-function MonthlyTable({ monthlyUoas, onOverride, uoaRate, withholdingPct }) {
+function MonthlyTable({ monthlyUoas, onOverride, monthlyRates, withholdingPct }) {
   const cumulative = monthlyUoas.reduce((acc, v, i) => {
     acc.push((acc[i - 1] || 0) + v)
     return acc
@@ -141,14 +349,14 @@ function MonthlyTable({ monthlyUoas, onOverride, uoaRate, withholdingPct }) {
       <div className="px-5 py-4 border-b border-gray-200 dark:border-gray-700">
         <h2 className="font-semibold text-gray-900 dark:text-white">Monthly UOA Data — {CURRENT_YEAR}</h2>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-          Auto-pulled from patient records. Override individual months as needed.
+          Auto-pulled from patient records. Override individual months as needed. Rate applied per month from Rate History.
         </p>
       </div>
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-100 dark:divide-gray-800 text-sm">
           <thead className="bg-gray-50 dark:bg-gray-800">
             <tr>
-              {['Month', 'UOAs Completed', 'NHS Value', 'Cumulative UOAs', 'Cumulative Value'].map((h) => (
+              {['Month', 'UOAs Completed', 'Rate (£)', 'NHS Value', 'Cumulative UOAs', 'Cumulative Value'].map((h) => (
                 <th key={h}
                   className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 whitespace-nowrap">
                   {h}
@@ -161,9 +369,15 @@ function MonthlyTable({ monthlyUoas, onOverride, uoaRate, withholdingPct }) {
               const monthNum = i + 1
               const isFuture = monthNum > CURRENT_MONTH
               const uoas = monthlyUoas[i]
-              const value = uoas * uoaRate * (1 - withholdingPct / 100)
+              const rate = monthlyRates[i]
+              const value = uoas * rate * (1 - withholdingPct / 100)
+
+              // Cumulative value uses per-month rates
+              let cumValue = 0
+              for (let j = 0; j <= i; j++) {
+                cumValue += monthlyUoas[j] * monthlyRates[j] * (1 - withholdingPct / 100)
+              }
               const cumUoas = cumulative[i]
-              const cumValue = cumUoas * uoaRate * (1 - withholdingPct / 100)
 
               return (
                 <tr key={label}
@@ -187,6 +401,9 @@ function MonthlyTable({ monthlyUoas, onOverride, uoaRate, withholdingPct }) {
                       placeholder={isFuture ? '—' : '0'}
                       className="w-24 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1 text-sm text-gray-900 dark:text-white disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
+                  </td>
+                  <td className="px-4 py-2.5 text-gray-600 dark:text-gray-400 text-xs">
+                    {rate > 0 ? formatCurrency(rate) : '—'}
                   </td>
                   <td className="px-4 py-2.5 text-gray-700 dark:text-gray-300">
                     {isFuture ? '—' : formatCurrency(value)}
@@ -296,13 +513,11 @@ function MonthlyBarChart({ monthlyUoas, annualTarget }) {
 function CumulativeLineChart({ monthlyUoas, annualTarget }) {
   const monthlyTarget = annualTarget / 12
 
-  // Actual cumulative (completed months only)
   const actualCumulative = monthlyUoas.map((_, i) => {
     if (i >= CURRENT_MONTH) return null
     return monthlyUoas.slice(0, i + 1).reduce((s, v) => s + v, 0)
   })
 
-  // Target trajectory (linear, all 12 months)
   const targetCumulative = Array.from({ length: 12 }, (_, i) =>
     Math.round(monthlyTarget * (i + 1))
   )
@@ -356,6 +571,9 @@ export default function UOATracker() {
 
   const [config, setConfig] = useState(DEFAULT_CONFIG)
   const [monthlyUoas, setMonthlyUoas] = useState(Array(12).fill(0))
+  const [monthlyRates, setMonthlyRates] = useState(Array(12).fill(0))
+  const [currentRate, setCurrentRate] = useState(0)
+  const [rates, setRates] = useState([])
   const [loading, setLoading] = useState(true)
 
   // ── Load config from settings ──────────────────────────────────────────────
@@ -363,9 +581,28 @@ export default function UOATracker() {
     const s = await getAllSettings()
     setConfig({
       annualUoaTarget: Number(s.uoaAnnualTarget) || DEFAULT_CONFIG.annualUoaTarget,
-      uoaRate: Number(s.uoaRate) || DEFAULT_CONFIG.uoaRate,
       withholdingPct: Number(s.uoaWithholdingPct) || DEFAULT_CONFIG.withholdingPct,
     })
+  }, [])
+
+  // ── Load UOA rates ────────────────────────────────────────────────────────
+  const loadRates = useCallback(async () => {
+    const allRates = await getUOARates()
+    setRates(allRates)
+
+    // Resolve rate for each month
+    const perMonth = Array(12).fill(0)
+    for (let m = 1; m <= 12; m++) {
+      // Use mid-month date for rate lookup
+      const dateStr = `${CURRENT_YEAR}-${String(m).padStart(2, '0')}-15`
+      perMonth[m - 1] = await getUOARateForDate(dateStr)
+    }
+    setMonthlyRates(perMonth)
+
+    // Current rate for KPI calculations
+    const today = new Date().toISOString().slice(0, 10)
+    const cr = await getUOARateForDate(today)
+    setCurrentRate(cr)
   }, [])
 
   // ── Load UOA data from patient records ────────────────────────────────────
@@ -387,13 +624,25 @@ export default function UOATracker() {
     setLoading(false)
   }, [practices])
 
-  useEffect(() => {
-    loadConfig()
-  }, [loadConfig])
+  useEffect(() => { loadConfig() }, [loadConfig])
+  useEffect(() => { loadRates() }, [loadRates])
+  useEffect(() => { loadUoas() }, [loadUoas])
 
-  useEffect(() => {
-    loadUoas()
-  }, [loadUoas])
+  // ── Rate CRUD ─────────────────────────────────────────────────────────────
+  const handleAddRate = async (rateData) => {
+    await addUOARate(rateData)
+    await loadRates()
+  }
+
+  const handleEditRate = async (rateData) => {
+    await updateUOARate(rateData)
+    await loadRates()
+  }
+
+  const handleDeleteRate = async (id) => {
+    await deleteUOARate(id)
+    await loadRates()
+  }
 
   // ── Manual override ────────────────────────────────────────────────────────
   const handleOverride = (monthIndex, value) => {
@@ -410,8 +659,8 @@ export default function UOATracker() {
     monthlyUoas,
     currentMonth: CURRENT_MONTH,
     withholding: config.withholdingPct,
-    uoaRate: config.uoaRate,
-  }), [config, monthlyUoas])
+    uoaRate: currentRate,
+  }), [config, monthlyUoas, currentRate])
 
   const isOnTrack = result.underOver >= 0
   const forecastMeetsTarget = result.forecastEOY >= config.annualUoaTarget
@@ -419,7 +668,7 @@ export default function UOATracker() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64 text-gray-400 dark:text-gray-500 text-sm">
-        Loading UOA data…
+        Loading UOA data...
       </div>
     )
   }
@@ -437,7 +686,15 @@ export default function UOATracker() {
       {/* Config */}
       <ConfigPanel config={config} onChange={setConfig} />
 
-      {/* ── KPI Cards ─────────────────────────────────────────────────────── */}
+      {/* UOA Rate History */}
+      <RateHistoryPanel
+        rates={rates}
+        onAdd={handleAddRate}
+        onEdit={handleEditRate}
+        onDelete={handleDeleteRate}
+      />
+
+      {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
         <KPITile
           title="Total Completed"
@@ -476,17 +733,17 @@ export default function UOATracker() {
         />
       </div>
 
-      {/* ── Charts ────────────────────────────────────────────────────────── */}
+      {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <MonthlyBarChart monthlyUoas={monthlyUoas} annualTarget={config.annualUoaTarget} />
         <CumulativeLineChart monthlyUoas={monthlyUoas} annualTarget={config.annualUoaTarget} />
       </div>
 
-      {/* ── Monthly Table ────────────────────────────────────────────────── */}
+      {/* Monthly Table */}
       <MonthlyTable
         monthlyUoas={monthlyUoas}
         onOverride={handleOverride}
-        uoaRate={config.uoaRate}
+        monthlyRates={monthlyRates}
         withholdingPct={config.withholdingPct}
       />
     </div>

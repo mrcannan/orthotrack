@@ -17,18 +17,25 @@ import {
   Loader2,
   PoundSterling,
   TrendingUp,
+  TrendingDown,
   BarChart2,
   BookOpen,
   HeartPulse,
   Target,
   AlertCircle,
+  AlertTriangle,
+  XCircle,
   Calendar,
+  Wallet,
+  Receipt,
+  Landmark,
 } from 'lucide-react'
 
 import { usePractice } from '../context/PracticeContext'
 import KPITile from '../components/common/KPITile'
 import TrafficLight from '../components/TrafficLight'
 import {
+  getPractices,
   getAllMonthlyTotals,
   getExpenses,
   getTravel,
@@ -36,14 +43,24 @@ import {
   getAllPension,
   getNHSPatients,
   getPrivatePatients,
+  getAllPrivatePatients,
+  getAllPrivatePayments,
+  getSubscriptions,
+  getSetting,
   getAllSettings,
 } from '../data/storage'
 import {
   calcPandL,
-  calcPension,
+  calcTax,
   calcUOA,
+  calcPension,
   formatCurrency,
-  currentTaxYear,
+  monthName,
+  forecastIncome,
+  calcYearOnYear,
+  getDashboardAlerts,
+  calcPracticePerformance,
+  calcBadDebt,
 } from '../data/calculations'
 
 ChartJS.register(
@@ -85,6 +102,69 @@ const CHART_DEFAULTS = {
   },
 }
 
+// ─── Alert Banner ─────────────────────────────────────────────────────────────
+
+function AlertBanner({ alert }) {
+  const isCritical = alert.severity === 'critical'
+  const Icon = isCritical ? XCircle : AlertTriangle
+
+  return (
+    <div
+      className={`flex items-start gap-3 rounded-lg px-4 py-3 text-sm font-medium ${
+        isCritical
+          ? 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+          : 'bg-amber-50 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300'
+      }`}
+    >
+      <Icon size={18} className="mt-0.5 shrink-0" />
+      <span>{alert.message}</span>
+    </div>
+  )
+}
+
+// ─── Chart Card ───────────────────────────────────────────────────────────────
+
+function ChartCard({ title, subtitle, children, height = 'h-64' }) {
+  return (
+    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/50 p-5 shadow-sm">
+      <div className="mb-4">
+        <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{title}</h2>
+        {subtitle && (
+          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">{subtitle}</p>
+        )}
+      </div>
+      <div className={height}>{children}</div>
+    </div>
+  )
+}
+
+// ─── Summary Card ─────────────────────────────────────────────────────────────
+
+function SummaryCard({ title, value, icon: Icon, color = 'gray' }) {
+  const colorMap = {
+    blue: 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300',
+    red: 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300',
+    green: 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300',
+    gray: 'bg-gray-50 dark:bg-gray-800/50 text-gray-700 dark:text-gray-300',
+  }
+  const iconColorMap = {
+    blue: 'text-blue-500 dark:text-blue-400',
+    red: 'text-red-500 dark:text-red-400',
+    green: 'text-green-500 dark:text-green-400',
+    gray: 'text-gray-500 dark:text-gray-400',
+  }
+
+  return (
+    <div className={`rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm ${colorMap[color]}`}>
+      <div className="flex items-center gap-3 mb-2">
+        {Icon && <Icon size={18} className={iconColorMap[color]} />}
+        <p className="text-xs font-semibold uppercase tracking-wide">{title}</p>
+      </div>
+      <p className="text-2xl font-bold text-gray-900 dark:text-white">{value}</p>
+    </div>
+  )
+}
+
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export default function Dashboard() {
@@ -100,44 +180,60 @@ export default function Dashboard() {
     async function load() {
       setLoading(true)
       try {
-        const [monthlyTotals, cpdEntries, settings] = await Promise.all([
+        const practiceIds = practices.map((p) => p.id)
+
+        const [
+          monthlyTotals,
+          previousYearTotals,
+          cpdEntries,
+          settings,
+          expensesAll,
+          pensionAll,
+          travelAll,
+          privatePayments,
+          subscriptions,
+          ...patientResults
+        ] = await Promise.all([
           getAllMonthlyTotals(year),
+          getAllMonthlyTotals(year - 1),
           getCPD(),
           getAllSettings(),
+          getExpenses(),
+          getAllPension(year),
+          getTravel(),
+          getAllPrivatePayments(year),
+          getSubscriptions(year),
+          // NHS patients per practice per month
+          ...practiceIds.flatMap((id) =>
+            Array.from({ length: 12 }, (_, m) => getNHSPatients(id, year, m + 1)),
+          ),
+          // Private patients per practice per month
+          ...practiceIds.flatMap((id) =>
+            Array.from({ length: 12 }, (_, m) => getPrivatePatients(id, year, m + 1)),
+          ),
+          // All private patients per practice (full year)
+          ...practiceIds.map((id) => getAllPrivatePatients(id, year)),
         ])
 
-        // Per-practice loads
-        const practiceIds = practices.map((p) => p.id)
-        const [expensesAll, pensionAll, nhsPatientsAll, privatePatientsAll, travelAll] =
-          await Promise.all([
-            Promise.all(practiceIds.map((id) => getExpenses(id))),
-            getAllPension(year),
-            Promise.all(
-              practiceIds.flatMap((id) =>
-                Array.from({ length: 12 }, (_, m) => getNHSPatients(id, year, m + 1)),
-              ),
-            ),
-            Promise.all(
-              practiceIds.flatMap((id) =>
-                Array.from({ length: 12 }, (_, m) => getPrivatePatients(id, year, m + 1)),
-              ),
-            ),
-            getTravel(),
-          ])
-
-        const expensesFlat = expensesAll.flat()
-        const nhsPatientsFlat = nhsPatientsAll.flat()
-        const privatePatientsFlat = privatePatientsAll.flat()
+        const nhsPerPracticeMonths = practiceIds.length * 12
+        const nhsPatientsFlat = patientResults.slice(0, nhsPerPracticeMonths).flat()
+        const privatePatientsFlat = patientResults.slice(nhsPerPracticeMonths, nhsPerPracticeMonths * 2).flat()
+        const allPrivateByPractice = patientResults.slice(nhsPerPracticeMonths * 2)
+        const allPrivatePatients = allPrivateByPractice.flat()
 
         if (!cancelled) {
           setData({
             monthlyTotals,
-            expenses: expensesFlat,
+            previousYearTotals,
+            expenses: Array.isArray(expensesAll) ? expensesAll : [expensesAll].flat(),
             travel: travelAll,
             cpd: cpdEntries,
             pension: pensionAll,
             nhsPatients: nhsPatientsFlat,
             privatePatients: privatePatientsFlat,
+            allPrivatePatients,
+            privatePayments: Array.isArray(privatePayments) ? privatePayments : [],
+            subscriptions: Array.isArray(subscriptions) ? subscriptions : [],
             settings,
           })
         }
@@ -155,7 +251,11 @@ export default function Dashboard() {
   // ── Derived metrics ─────────────────────────────────────────────────────────
   const metrics = useMemo(() => {
     if (!data) return null
-    const { monthlyTotals, expenses, travel, cpd, pension, nhsPatients, privatePatients, settings } = data
+    const {
+      monthlyTotals, previousYearTotals, expenses, travel, cpd, pension,
+      nhsPatients, privatePatients, allPrivatePatients, privatePayments,
+      subscriptions, settings,
+    } = data
     const now = currentMonth()
 
     // Aggregate all monthly totals for P&L (all practices, all months YTD)
@@ -185,13 +285,18 @@ export default function Dashboard() {
       0,
     )
 
+    // Private income YTD and goal
+    const privateIncomeYTD = ytdPandL.turnover.private || 0
+    const privateIncomeGoal = Number(settings?.privateIncomeGoal) || 0
+
     // CPD hours this year
     const cpdThisYear = cpd.filter((e) => new Date(e.date).getFullYear() === year)
     const cpdHours = cpdThisYear.reduce((s, e) => s + (Number(e.hours) || 0), 0)
     const cpdCycleTotal = Number(settings?.cpdCycleTotal) || 250
 
     // NHS Pension — latest month
-    const latestPension = pension.sort((a, b) => b.month - a.month)[0] ?? null
+    const sortedPension = [...pension].sort((a, b) => b.month - a.month)
+    const latestPension = sortedPension[0] ?? null
     let pensionStatus = 'amber'
     if (latestPension) {
       const result = calcPension({
@@ -214,8 +319,7 @@ export default function Dashboard() {
 
     // Outstanding private balances
     const outstandingBalance = privatePatients.reduce((s, p) => {
-      const balance = Number(p.outstandingBalance) || 0
-      return s + balance
+      return s + (Number(p.outstandingBalance) || 0)
     }, 0)
 
     // Monthly trend (12 months)
@@ -224,30 +328,66 @@ export default function Dashboard() {
       const monthRows = monthlyTotals.filter((r) => r.month === m)
       const nhs = monthRows.reduce((s, r) => s + (Number(r.nhsIncome) || 0), 0)
       const priv = monthRows.reduce((s, r) => s + (Number(r.privateIncome) || 0), 0)
-      return { nhs, private: priv }
+      return { month: m, nhs, private: priv, total: nhs + priv }
     })
 
-    // Per practice YTD net pay
-    const perPractice = practices.map((p) => {
-      const practiceMonthlyTotals = ytdTotals.filter((r) => r.practiceId === p.id)
-      const practiceExpenses = expenses.filter((e) => e.practiceId === p.id)
-      const agg = practiceMonthlyTotals.reduce(
-        (acc, r) => {
-          acc.nhsIncome += Number(r.nhsIncome) || 0
-          acc.privateIncome += Number(r.privateIncome) || 0
-          acc.locumIncome += Number(r.locumIncome) || 0
-          acc.nhsLabFees += Number(r.nhsLabFees) || 0
-          acc.privateLabFees += Number(r.privateLabFees) || 0
-          acc.therapistFees += Number(r.therapistFees) || 0
-          acc.nhsClawback += Number(r.nhsClawback) || 0
-          acc.superannuation += Number(r.superannuation) || 0
-          return acc
-        },
-        { nhsIncome: 0, privateIncome: 0, locumIncome: 0, nhsLabFees: 0, privateLabFees: 0, therapistFees: 0, nhsClawback: 0, superannuation: 0 },
-      )
-      const pl = calcPandL({ monthlyTotals: agg, expenses: practiceExpenses, travel })
-      return { name: p.name, netProfit: pl.netProfit }
+    // Forecast
+    const forecast = forecastIncome({
+      monthlyTotals,
+      privatePatients: allPrivatePatients,
+      uoaData: { annualTarget: annualUOATarget, monthlyUoas, uoaRate },
+      currentMonth: now,
+      monthsAhead: 3,
     })
+
+    // Year-on-Year
+    const yoy = calcYearOnYear(monthlyTotals, previousYearTotals)
+
+    // Alerts
+    const alerts = getDashboardAlerts({
+      privatePayments,
+      uoaData: { annualTarget: annualUOATarget, monthlyUoas, currentMonth: now },
+      expenses,
+      pension,
+    })
+
+    // Practice performance (for multi-practice table)
+    const practicePerformance = practices.length >= 2
+      ? practices.map((p) => {
+          const practiceNHS = nhsPatients.filter((pt) => pt.practiceId === p.id)
+          const practicePrivate = privatePatients.filter((pt) => pt.practiceId === p.id)
+          const practiceExpenses = expenses.filter((e) => e.practiceId === p.id)
+          const perf = calcPracticePerformance({
+            practiceId: p.id,
+            nhsPatients: practiceNHS,
+            privatePatients: practicePrivate,
+            monthlyTotals: ytdTotals,
+            expenses: practiceExpenses,
+            travel,
+          })
+          return { name: p.name, ...perf }
+        })
+      : []
+
+    // Tax estimate
+    const pensionContributions = aggregatedYTD.superannuation || 0
+    const useHomeAsOffice = settings?.useHomeAsOffice === true || settings?.useHomeAsOffice === 'true'
+    const annualizedProfit = now > 0 ? (ytdPandL.netProfit / now) * 12 : 0
+    const taxEstimate = calcTax({
+      annualProfit: annualizedProfit,
+      pensionContributions: (pensionContributions / now) * 12,
+      useHomeAsOffice,
+    })
+
+    // Bad debt
+    const badDebt = calcBadDebt(allPrivatePatients)
+
+    // Forecast EOY income
+    const actualYTDTotal = trend.slice(0, now).reduce((s, t) => s + t.total, 0)
+    const forecastRemaining = forecast.months.reduce((s, m) => s + m.forecastTotal, 0)
+    const remainingMonthsAfterForecast = 12 - now - forecast.months.length
+    const avgMonthlyIncome = now > 0 ? actualYTDTotal / now : 0
+    const forecastEOYIncome = actualYTDTotal + forecastRemaining + (remainingMonthsAfterForecast > 0 ? remainingMonthsAfterForecast * avgMonthlyIncome : 0)
 
     // Last updated
     const allTimestamps = monthlyTotals
@@ -259,8 +399,9 @@ export default function Dashboard() {
     return {
       monthlyEarnings,
       annualEarnings: ytdPandL.turnover.total,
-      grossProfit: ytdPandL.grossProfit,
-      netProfit: ytdPandL.netProfit,
+      netIncome: ytdPandL.netProfit,
+      privateIncomeYTD,
+      privateIncomeGoal,
       cpdHours,
       cpdCycleTotal,
       pensionStatus,
@@ -271,23 +412,30 @@ export default function Dashboard() {
       outstandingBalance,
       trend,
       pandl: ytdPandL,
-      perPractice,
-      lastUpdated,
       totalNHSYTD: ytdPandL.turnover.nhs,
       totalPrivateYTD: ytdPandL.turnover.private,
+      forecast,
+      yoy,
+      alerts,
+      practicePerformance,
+      taxEstimate,
+      badDebt,
+      forecastEOYIncome,
+      lastUpdated,
     }
   }, [data, practices, year])
 
-  // ── Render ──────────────────────────────────────────────────────────────────
+  // ── Chart configurations ──────────────────────────────────────────────────
 
   const pensionLabel = metrics
     ? metrics.pensionStatus === 'green'
-      ? '✓ Correct'
+      ? 'Correct'
       : metrics.pensionStatus === 'amber'
-      ? '⚠ Check'
-      : '✗ Error'
-    : '—'
+      ? 'Check'
+      : 'Error'
+    : '-'
 
+  // Monthly Income Trend (Line)
   const lineChartData = metrics
     ? {
         labels: MONTH_LABELS,
@@ -314,6 +462,7 @@ export default function Dashboard() {
       }
     : null
 
+  // NHS vs Private Doughnut
   const doughnutData = metrics
     ? {
         labels: ['NHS', 'Private'],
@@ -328,22 +477,85 @@ export default function Dashboard() {
       }
     : null
 
-  const barChartData =
-    metrics && metrics.perPractice.length > 1
-      ? {
-          labels: metrics.perPractice.map((p) => p.name),
-          datasets: [
-            {
-              label: 'YTD Net Profit',
-              data: metrics.perPractice.map((p) => p.netProfit),
-              backgroundColor: metrics.perPractice.map((p) =>
-                p.netProfit >= 0 ? 'rgba(59,130,246,0.7)' : 'rgba(239,68,68,0.7)',
-              ),
-              borderRadius: 4,
-            },
-          ],
-        }
-      : null
+  // Income Forecast (Line — actual + forecast)
+  const forecastChartData = useMemo(() => {
+    if (!metrics) return null
+    const now = currentMonth()
+    const actualLabels = MONTH_LABELS.slice(0, now)
+    const actualData = metrics.trend.slice(0, now).map((t) => t.total)
+
+    const forecastLabels = metrics.forecast.months.map((m) => MONTH_LABELS[m.month - 1])
+    const allLabels = [...actualLabels, ...forecastLabels]
+
+    const actualLine = [...actualData, ...metrics.forecast.months.map(() => null)]
+    const forecastLine = [
+      ...actualData.slice(0, -1).map(() => null),
+      actualData[actualData.length - 1],
+      ...metrics.forecast.months.map((m) => m.forecastTotal),
+    ]
+
+    return {
+      labels: allLabels,
+      datasets: [
+        {
+          label: 'Actual',
+          data: actualLine,
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59,130,246,0.08)',
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+        },
+        {
+          label: 'Forecast',
+          data: forecastLine,
+          borderColor: '#22c55e',
+          backgroundColor: 'rgba(34,197,94,0.06)',
+          borderDash: [6, 4],
+          fill: true,
+          tension: 0.3,
+          pointRadius: 3,
+          pointStyle: 'triangle',
+        },
+      ],
+    }
+  }, [metrics])
+
+  // Year-on-Year Comparison (Grouped Bar)
+  const yoyChartData = useMemo(() => {
+    if (!metrics) return null
+    return {
+      labels: MONTH_LABELS,
+      datasets: [
+        {
+          label: `${year}`,
+          data: metrics.yoy.monthComparisons.map((m) => m.current),
+          backgroundColor: 'rgba(59,130,246,0.7)',
+          borderRadius: 4,
+        },
+        {
+          label: `${year - 1}`,
+          data: metrics.yoy.monthComparisons.map((m) => m.previous),
+          backgroundColor: 'rgba(156,163,175,0.5)',
+          borderRadius: 4,
+        },
+      ],
+    }
+  }, [metrics, year])
+
+  // ── Chart options ─────────────────────────────────────────────────────────
+
+  const lineOptions = {
+    ...CHART_DEFAULTS,
+    plugins: {
+      ...CHART_DEFAULTS.plugins,
+      tooltip: {
+        callbacks: {
+          label: (ctx) => ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}`,
+        },
+      },
+    },
+  }
 
   const doughnutOptions = {
     responsive: true,
@@ -361,7 +573,7 @@ export default function Dashboard() {
     },
   }
 
-  const lineOptions = {
+  const forecastOptions = {
     ...CHART_DEFAULTS,
     plugins: {
       ...CHART_DEFAULTS.plugins,
@@ -373,25 +585,23 @@ export default function Dashboard() {
     },
   }
 
-  const barOptions = {
+  const yoyOptions = {
     ...CHART_DEFAULTS,
-    indexAxis: 'y',
     plugins: {
       ...CHART_DEFAULTS.plugins,
       tooltip: {
         callbacks: {
-          label: (ctx) => ` Net Profit: ${formatCurrency(ctx.parsed.x)}`,
+          label: (ctx) => ` ${ctx.dataset.label}: ${formatCurrency(ctx.parsed.y)}`,
         },
       },
     },
-    scales: {
-      x: {
-        ticks: { color: '#9ca3af', callback: (v) => `£${(v / 1000).toFixed(0)}k` },
-        grid: { color: 'rgba(156,163,175,0.1)' },
-      },
-      y: { ticks: { color: '#9ca3af' }, grid: { display: false } },
-    },
   }
+
+  // ── Render ──────────────────────────────────────────────────────────────────
+
+  const privateGoalPct = metrics && metrics.privateIncomeGoal > 0
+    ? ((metrics.privateIncomeYTD / metrics.privateIncomeGoal) * 100).toFixed(1)
+    : null
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -421,13 +631,13 @@ export default function Dashboard() {
       {loading && (
         <div className="flex items-center justify-center py-16">
           <Loader2 size={32} className="animate-spin text-blue-500" />
-          <span className="ml-3 text-gray-500 dark:text-gray-400">Loading data…</span>
+          <span className="ml-3 text-gray-500 dark:text-gray-400">Loading data...</span>
         </div>
       )}
 
       {!loading && metrics && (
         <>
-          {/* Row 1 — Earnings KPIs */}
+          {/* Row 1 — Primary KPIs */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <KPITile
               title="Monthly Earnings"
@@ -439,45 +649,56 @@ export default function Dashboard() {
             <KPITile
               title="Annual Earnings YTD"
               value={formatCurrency(metrics.annualEarnings)}
-              subtitle={`Jan–${MONTH_LABELS[currentMonth() - 1]} ${year}`}
+              subtitle={`Jan-${MONTH_LABELS[currentMonth() - 1]} ${year}`}
               icon={TrendingUp}
               color="green"
             />
             <KPITile
-              title="Gross Profit YTD"
-              value={formatCurrency(metrics.grossProfit)}
-              subtitle="After cost of sales"
-              icon={BarChart2}
-              color="purple"
+              title="Net Income YTD"
+              value={formatCurrency(metrics.netIncome)}
+              subtitle="After all expenses"
+              icon={Wallet}
+              color={metrics.netIncome >= 0 ? 'green' : 'red'}
             />
             <KPITile
-              title="Net Profit YTD"
-              value={formatCurrency(metrics.netProfit)}
-              subtitle="After all overheads"
-              icon={TrendingUp}
-              color={metrics.netProfit >= 0 ? 'green' : 'red'}
+              title="Private Income vs Goal"
+              value={metrics.privateIncomeGoal > 0
+                ? `${formatCurrency(metrics.privateIncomeYTD)} / ${formatCurrency(metrics.privateIncomeGoal)}`
+                : formatCurrency(metrics.privateIncomeYTD)
+              }
+              subtitle={privateGoalPct ? `${privateGoalPct}% of goal` : 'No goal set'}
+              icon={Target}
+              color="purple"
             />
           </div>
 
-          {/* Row 2 — Status KPIs */}
+          {/* Row 2 — Secondary KPIs */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* CPD Hours */}
-            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm bg-amber-50 dark:bg-amber-900/20">
+            {/* UOA Progress */}
+            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm bg-blue-50 dark:bg-blue-900/20">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 truncate">
-                    CPD Hours
+                  <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300 truncate">
+                    UOA Progress
                   </p>
                   <p className="mt-1.5 text-2xl font-bold text-gray-900 dark:text-white">
-                    {metrics.cpdHours.toFixed(1)}
+                    {metrics.uoaCompleted}
                     <span className="text-base font-normal text-gray-500 dark:text-gray-400">
-                      {' '}/ {metrics.cpdCycleTotal}
+                      {' '}/ {metrics.uoaTarget}
                     </span>
                   </p>
-                  <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">This year</p>
+                  <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+                    {metrics.uoaPercent.toFixed(1)}% complete
+                  </p>
+                  <div className="mt-2 h-1.5 w-full rounded-full bg-blue-100 dark:bg-blue-900/40">
+                    <div
+                      className="h-1.5 rounded-full bg-blue-500 transition-all"
+                      style={{ width: `${Math.min(metrics.uoaPercent, 100)}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/40">
-                  <BookOpen size={20} className="text-amber-600 dark:text-amber-400" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/40">
+                  <BarChart2 size={20} className="text-blue-600 dark:text-blue-400" />
                 </div>
               </div>
             </div>
@@ -505,32 +726,23 @@ export default function Dashboard() {
               </div>
             </div>
 
-            {/* UOA Progress */}
-            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm bg-blue-50 dark:bg-blue-900/20">
+            {/* CPD Hours */}
+            <div className="rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm bg-amber-50 dark:bg-amber-900/20">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300 truncate">
-                    UOA Progress
+                  <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 truncate">
+                    CPD Hours
                   </p>
                   <p className="mt-1.5 text-2xl font-bold text-gray-900 dark:text-white">
-                    {metrics.uoaCompleted}
+                    {metrics.cpdHours.toFixed(1)}
                     <span className="text-base font-normal text-gray-500 dark:text-gray-400">
-                      {' '}/ {metrics.uoaTarget}
+                      {' '}/ {metrics.cpdCycleTotal}
                     </span>
                   </p>
-                  <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                    {metrics.uoaPercent.toFixed(1)}% complete
-                  </p>
-                  {/* Progress bar */}
-                  <div className="mt-2 h-1.5 w-full rounded-full bg-blue-100 dark:bg-blue-900/40">
-                    <div
-                      className="h-1.5 rounded-full bg-blue-500"
-                      style={{ width: `${Math.min(metrics.uoaPercent, 100)}%` }}
-                    />
-                  </div>
+                  <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">This year</p>
                 </div>
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-100 dark:bg-blue-900/40">
-                  <Target size={20} className="text-blue-600 dark:text-blue-400" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/40">
+                  <BookOpen size={20} className="text-amber-600 dark:text-amber-400" />
                 </div>
               </div>
             </div>
@@ -579,42 +791,87 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Chart Row */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Monthly Income Trend */}
-            <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/50 p-5 shadow-sm">
-              <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
-                Monthly Income Trend — {year}
-              </h2>
-              <div className="h-56">
-                {lineChartData && <Line data={lineChartData} options={lineOptions} />}
-              </div>
+          {/* Alerts Section */}
+          {metrics.alerts.length > 0 && (
+            <div className="space-y-2">
+              <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Alerts</h2>
+              {metrics.alerts.map((alert, i) => (
+                <AlertBanner key={`${alert.type}-${i}`} alert={alert} />
+              ))}
             </div>
+          )}
 
-            {/* NHS vs Private Split */}
-            <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/50 p-5 shadow-sm">
-              <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
-                NHS vs Private Split — {year} YTD
-              </h2>
-              <div className="h-56 flex items-center justify-center">
-                {doughnutData &&
-                (metrics.totalNHSYTD > 0 || metrics.totalPrivateYTD > 0) ? (
+          {/* Charts Row 1 — Income Trend + NHS vs Private */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <ChartCard title={`Monthly Income Trend — ${year}`}>
+              {lineChartData && <Line data={lineChartData} options={lineOptions} />}
+            </ChartCard>
+
+            <ChartCard title={`NHS vs Private Split — ${year} YTD`}>
+              {doughnutData && (metrics.totalNHSYTD > 0 || metrics.totalPrivateYTD > 0) ? (
+                <div className="h-full flex items-center justify-center">
                   <Doughnut data={doughnutData} options={doughnutOptions} />
-                ) : (
+                </div>
+              ) : (
+                <div className="h-full flex items-center justify-center">
                   <p className="text-sm text-gray-400 dark:text-gray-500">No income data yet</p>
-                )}
-              </div>
-            </div>
+                </div>
+              )}
+            </ChartCard>
           </div>
 
-          {/* Earnings per Practice (only when multiple practices) */}
-          {barChartData && (
+          {/* Charts Row 2 — Forecast + Year-on-Year */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <ChartCard
+              title="Income Forecast"
+              subtitle={`Actual to ${MONTH_LABELS[currentMonth() - 1]}, forecast +3 months`}
+            >
+              {forecastChartData && <Line data={forecastChartData} options={forecastOptions} />}
+            </ChartCard>
+
+            <ChartCard
+              title={`Year-on-Year Comparison`}
+              subtitle={
+                metrics.yoy.ytdChangePct !== 0
+                  ? `YTD: ${metrics.yoy.ytdChangePct > 0 ? '+' : ''}${metrics.yoy.ytdChangePct}% vs ${year - 1}`
+                  : `YTD: No change vs ${year - 1}`
+              }
+            >
+              {yoyChartData && <Bar data={yoyChartData} options={yoyOptions} />}
+            </ChartCard>
+          </div>
+
+          {/* Practice Performance Table */}
+          {metrics.practicePerformance.length >= 2 && (
             <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/50 p-5 shadow-sm">
               <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">
-                Earnings per Practice — {year} YTD Net Profit
+                Practice Performance — {year} YTD
               </h2>
-              <div style={{ height: `${Math.max(metrics.perPractice.length * 52, 120)}px` }}>
-                <Bar data={barChartData} options={barOptions} />
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-gray-200 dark:border-gray-700">
+                      <th className="py-2.5 text-left font-semibold text-gray-600 dark:text-gray-400">Practice</th>
+                      <th className="py-2.5 text-right font-semibold text-gray-600 dark:text-gray-400">NHS Income</th>
+                      <th className="py-2.5 text-right font-semibold text-gray-600 dark:text-gray-400">Private Income</th>
+                      <th className="py-2.5 text-right font-semibold text-gray-600 dark:text-gray-400">Total</th>
+                      <th className="py-2.5 text-right font-semibold text-gray-600 dark:text-gray-400">Avg UOA Value</th>
+                      <th className="py-2.5 text-right font-semibold text-gray-600 dark:text-gray-400">Avg Private Case</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                    {metrics.practicePerformance.map((p) => (
+                      <tr key={p.name}>
+                        <td className="py-2.5 font-medium text-gray-900 dark:text-white">{p.name}</td>
+                        <td className="py-2.5 text-right text-gray-700 dark:text-gray-300">{formatCurrency(p.nhsIncome)}</td>
+                        <td className="py-2.5 text-right text-gray-700 dark:text-gray-300">{formatCurrency(p.privateIncome)}</td>
+                        <td className="py-2.5 text-right font-medium text-gray-900 dark:text-white">{formatCurrency(p.totalIncome)}</td>
+                        <td className="py-2.5 text-right text-gray-700 dark:text-gray-300">{formatCurrency(p.avgUoaValue)}</td>
+                        <td className="py-2.5 text-right text-gray-700 dark:text-gray-300">{formatCurrency(p.avgPrivateCaseValue)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -626,29 +883,9 @@ export default function Dashboard() {
             </h2>
             <table className="w-full text-sm">
               <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                <tr>
-                  <td className="py-2.5 text-gray-600 dark:text-gray-400 w-1/2">NHS Turnover</td>
-                  <td className="py-2.5 text-right font-medium text-gray-900 dark:text-white">
-                    {formatCurrency(metrics.pandl.turnover.nhs)}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 text-gray-600 dark:text-gray-400">Private Turnover</td>
-                  <td className="py-2.5 text-right font-medium text-gray-900 dark:text-white">
-                    {formatCurrency(metrics.pandl.turnover.private)}
-                  </td>
-                </tr>
-                {metrics.pandl.turnover.locum > 0 && (
-                  <tr>
-                    <td className="py-2.5 text-gray-600 dark:text-gray-400">Locum Income</td>
-                    <td className="py-2.5 text-right font-medium text-gray-900 dark:text-white">
-                      {formatCurrency(metrics.pandl.turnover.locum)}
-                    </td>
-                  </tr>
-                )}
                 <tr className="bg-gray-50 dark:bg-gray-700/30">
                   <td className="py-2.5 px-2 font-semibold text-gray-800 dark:text-gray-200">
-                    Total Turnover
+                    Turnover
                   </td>
                   <td className="py-2.5 px-2 text-right font-semibold text-gray-900 dark:text-white">
                     {formatCurrency(metrics.pandl.turnover.total)}
@@ -669,7 +906,7 @@ export default function Dashboard() {
                   </td>
                 </tr>
                 <tr>
-                  <td className="py-2.5 text-gray-600 dark:text-gray-400">Total Overheads</td>
+                  <td className="py-2.5 text-gray-600 dark:text-gray-400">Overheads</td>
                   <td className="py-2.5 text-right font-medium text-red-600 dark:text-red-400">
                     ({formatCurrency(metrics.pandl.overheads.total)})
                   </td>
@@ -696,6 +933,28 @@ export default function Dashboard() {
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          {/* Financial Summary — 3 cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <SummaryCard
+              title="Estimated Tax Owed"
+              value={formatCurrency(metrics.taxEstimate.totalTaxAndNI)}
+              icon={Landmark}
+              color="red"
+            />
+            <SummaryCard
+              title="Bad Debt + Write-Offs"
+              value={formatCurrency(metrics.badDebt.totalLostIncome)}
+              icon={Receipt}
+              color={metrics.badDebt.totalLostIncome > 0 ? 'red' : 'green'}
+            />
+            <SummaryCard
+              title="Forecast EOY Income"
+              value={formatCurrency(metrics.forecastEOYIncome)}
+              icon={TrendingUp}
+              color="blue"
+            />
           </div>
 
           {/* Last updated */}

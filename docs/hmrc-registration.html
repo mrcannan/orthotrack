@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>HMRC Developer Registration — Step-by-Step Guide</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">HMRC Developer Registration — Step-by-Step Guide</h1>
+</header>
+<h1 id="hmrc-developer-registration-step-by-step-guide">HMRC Developer
+Registration — Step-by-Step Guide</h1>
+<p>This guide explains how to connect OrthoTrack to HMRC so you can
+submit Making Tax Digital (MTD) quarterly returns directly from the app.
+You only need to do this once.</p>
+<p>If you only want to track your income and expenses without submitting
+to HMRC, you can skip this guide entirely.</p>
+<hr />
+<h2 id="what-this-is-for">What This Is For</h2>
+<p>HMRC requires approved software to connect to their systems via a
+secure process called <strong>OAuth 2.0</strong>. To use this,
+OrthoTrack needs a unique identifier — called a <strong>Client
+ID</strong> — that tells HMRC which application is connecting.</p>
+<p>The process involves: 1. Creating a free account on the HMRC
+Developer Hub 2. Registering OrthoTrack as an application 3. Copying
+your Client ID into OrthoTrack’s Settings 4. Testing in sandbox mode
+before going live</p>
+<p>This sounds technical, but the steps below walk you through it one at
+a time. No programming is required.</p>
+<hr />
+<h2 id="step-1-create-an-hmrc-developer-account">Step 1: Create an HMRC
+Developer Account</h2>
+<ol type="1">
+<li>Go to <a
+href="https://developer.service.hmrc.gov.uk">developer.service.hmrc.gov.uk</a></li>
+<li>Click <strong>Register</strong> in the top-right corner</li>
+<li>Enter your name, email address, and choose a password</li>
+<li>Verify your email address by clicking the link HMRC sends you</li>
+<li>Log in to the Developer Hub</li>
+</ol>
+<blockquote>
+<p>This is a separate account from your Government Gateway / personal
+tax account. You are creating a developer account to register software,
+not to file your tax return.</p>
+</blockquote>
+<hr />
+<h2 id="step-2-create-an-application">Step 2: Create an Application</h2>
+<p>Once logged in to the Developer Hub:</p>
+<ol type="1">
+<li>Click <strong>Applications</strong> in the top navigation bar</li>
+<li>Click <strong>Add an application</strong></li>
+<li>Fill in the form:
+<ul>
+<li><strong>Application name</strong>: OrthoTrack (or any name you will
+recognise)</li>
+<li><strong>Application description</strong>: Orthodontic associate
+earnings tracker for MTD ITSA submissions</li>
+<li><strong>Privacy policy URL</strong>: You can leave this blank for a
+personal application</li>
+<li><strong>Terms and conditions URL</strong>: Leave blank</li>
+</ul></li>
+<li>Under <strong>Credentials</strong>, select <strong>Sandbox</strong>
+first. You will switch to Production later once you have tested
+everything.</li>
+<li>Under <strong>Subscriptions / API scopes</strong>, select:
+<ul>
+<li><code>read:self-assessment</code></li>
+<li><code>write:self-assessment</code></li>
+</ul></li>
+<li>Under <strong>Redirect URIs</strong>, click <strong>Add a redirect
+URI</strong> and enter your OrthoTrack app URL followed by
+<code>/hmrc-callback</code>. For example:
+<ul>
+<li>If your app is at <code>https://my-orthotrack.netlify.app</code>,
+enter: <code>https://my-orthotrack.netlify.app/hmrc-callback</code></li>
+<li>If running locally:
+<code>http://localhost:5173/hmrc-callback</code></li>
+</ul></li>
+<li>Click <strong>Create</strong></li>
+</ol>
+<hr />
+<h2 id="step-3-get-your-client-id">Step 3: Get Your Client ID</h2>
+<p>After creating the application, HMRC will show you your
+<strong>Client ID</strong> (sometimes called a Client Key).</p>
+<ol type="1">
+<li>Copy the Client ID — it will be a long string of letters and
+numbers</li>
+<li>Open OrthoTrack and go to <strong>Settings → HMRC
+Settings</strong></li>
+<li>Paste your Client ID into the <strong>Client ID</strong> field</li>
+<li>Make sure the <strong>Environment</strong> is set to
+<strong>Sandbox</strong> for now</li>
+<li>Click <strong>Save</strong></li>
+</ol>
+<blockquote>
+<p>Keep your Client ID private. Do not share it, email it, or post it
+publicly. Anyone with your Client ID could connect their software to
+HMRC in your name.</p>
+</blockquote>
+<hr />
+<h2 id="step-4-testing-in-sandbox">Step 4: Testing in Sandbox</h2>
+<p>HMRC’s sandbox environment lets you make test submissions using dummy
+data, with no effect on your real tax record.</p>
+<ol type="1">
+<li>In OrthoTrack Settings, confirm <strong>Environment</strong> is set
+to <strong>Sandbox</strong></li>
+<li>Go to <strong>Tax Calculator → MTD Submission</strong></li>
+<li>Click <strong>Connect to HMRC</strong></li>
+<li>A browser window will open asking you to log in with your
+<strong>HMRC sandbox test credentials</strong> (these are different from
+your real Government Gateway login — HMRC provides test accounts for
+developers; see the Developer Hub under <strong>Test Users</strong> to
+create one)</li>
+<li>Once connected, select the current quarter and click <strong>Preview
+Submission</strong></li>
+<li>Review the figures, then click <strong>Submit to HMRC
+(Sandbox)</strong></li>
+<li>You should see a confirmation message. If you see an error, check
+that your Redirect URI in Step 2 exactly matches the URL you are
+accessing OrthoTrack from</li>
+</ol>
+<p>Once sandbox submission is working correctly, you are ready to go
+live.</p>
+<hr />
+<h2 id="step-5-going-live-production">Step 5: Going Live
+(Production)</h2>
+<p>Switching to Production means your submissions will go to the real
+HMRC system and count towards your MTD obligations.</p>
+<h3 id="request-production-credentials">Request Production
+Credentials</h3>
+<ol type="1">
+<li>Log back in to the <a
+href="https://developer.service.hmrc.gov.uk">Developer Hub</a></li>
+<li>Go to <strong>Applications</strong> and click on your OrthoTrack
+application</li>
+<li>Click <strong>Request production credentials</strong> (or
+<strong>Get production access</strong>)</li>
+<li>HMRC will ask a few questions about how the application is used and
+who it is for — answer honestly as a personal-use application</li>
+<li>Submit the request</li>
+</ol>
+<p>HMRC typically takes <strong>5–10 business days</strong> to review
+and approve production access.</p>
+<h3 id="switch-orthotrack-to-production">Switch OrthoTrack to
+Production</h3>
+<p>Once HMRC approves your request:</p>
+<ol type="1">
+<li>Return to the Developer Hub → your application → <strong>Production
+credentials</strong></li>
+<li>Copy your <strong>Production Client ID</strong> (this will be
+different from your sandbox ID)</li>
+<li>In OrthoTrack → <strong>Settings → HMRC Settings</strong>:
+<ul>
+<li>Paste your Production Client ID</li>
+<li>Switch the <strong>Environment</strong> toggle from
+<strong>Sandbox</strong> to <strong>Production</strong></li>
+</ul></li>
+<li>Click <strong>Save</strong></li>
+<li>Go to Tax Calculator → MTD Submission → <strong>Connect to
+HMRC</strong></li>
+<li>This time, log in with your real <strong>Government Gateway
+credentials</strong> (your personal tax account login)</li>
+</ol>
+<p>You are now connected to the live HMRC system.</p>
+<hr />
+<h2 id="mtd-quarterly-submission-deadlines">MTD Quarterly Submission
+Deadlines</h2>
+<p>You must submit four quarterly returns per tax year. Missing a
+deadline may result in penalty points from HMRC.</p>
+<table>
+<thead>
+<tr>
+<th>Quarter</th>
+<th>Period</th>
+<th>Submission Deadline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q1</td>
+<td>6 April – 5 July</td>
+<td><strong>5 August</strong></td>
+</tr>
+<tr>
+<td>Q2</td>
+<td>6 July – 5 October</td>
+<td><strong>5 November</strong></td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>6 October – 5 January</td>
+<td><strong>5 February</strong></td>
+</tr>
+<tr>
+<td>Q4</td>
+<td>6 January – 5 April</td>
+<td><strong>5 May</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>The quarterly return covers income and expenses only. The <strong>End
+of Period Statement</strong> (a final annual summary) and your
+<strong>Self Assessment return</strong> are submitted separately, as
+normal, after the tax year ends.</p>
+</blockquote>
+<p>Setting a recurring calendar reminder on the 1st of August, November,
+February, and May will give you a few days’ buffer before each
+deadline.</p>
+<hr />
+<h2 id="important-notes">Important Notes</h2>
+<ul>
+<li>MTD ITSA applies to self-employed individuals with gross income
+above £10,000 per year. If your income is below this threshold, you are
+not currently required to use MTD, but you may still do so
+voluntarily.</li>
+<li>Mandatory MTD ITSA begins in <strong>April 2026</strong> for most
+self-employed people. Check HMRC’s website for the latest implementation
+dates.</li>
+<li>OrthoTrack’s tax estimates are a guide only. <strong>Always have
+your accountant review your figures before final submission</strong>,
+particularly in your first year of MTD.</li>
+<li>If your accountant uses their own MTD software, you do not need to
+submit through OrthoTrack — you can export your figures from Settings →
+Export All Data and share them with your accountant.</li>
+</ul>
+<p>For further information, see <a
+href="https://www.gov.uk/guidance/sign-up-your-business-for-making-tax-digital-for-income-tax">HMRC’s
+MTD for Income Tax guidance</a>.</p>
+</body>
+</html>

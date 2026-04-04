@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>OrthoTrack Setup Guide</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">OrthoTrack Setup Guide</h1>
+</header>
+<h1 id="orthotrack-setup-guide">OrthoTrack Setup Guide</h1>
+<p>Welcome to OrthoTrack. This guide will walk you through setting up
+the app and explain what each section does. It is written for
+non-technical users — no programming knowledge needed.</p>
+<hr />
+<h2 id="your-data-privacy">Your Data &amp; Privacy</h2>
+<p><strong>This section is important. Please read it before entering any
+patient or financial information.</strong></p>
+<h3 id="where-is-your-data-stored">Where is your data stored?</h3>
+<p>All data you enter into OrthoTrack is stored <strong>on your own
+device, inside your browser</strong>. It uses a browser technology
+called IndexedDB — a private, local storage area that no one else can
+access.</p>
+<ul>
+<li><strong>No data is stored in the cloud.</strong></li>
+<li><strong>No data is sent to any server</strong> (except HMRC, when
+you choose to submit a quarterly MTD return — that submission goes
+directly to HMRC over an encrypted connection).</li>
+<li><strong>No third party — including your developer — can see your
+data.</strong></li>
+</ul>
+<p>Think of it like a spreadsheet saved to your hard drive, but inside
+your browser.</p>
+<h3 id="what-this-means-in-practice">What this means in practice</h3>
+<table>
+<colgroup>
+<col style="width: 45%" />
+<col style="width: 54%" />
+</colgroup>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You close the browser tab</td>
+<td>Data is saved automatically — nothing is lost</td>
+</tr>
+<tr>
+<td>You use a different browser on the same device</td>
+<td>A separate empty database — data does not transfer</td>
+</tr>
+<tr>
+<td>You use a different device (e.g. home vs. work laptop)</td>
+<td>Data does not sync — you must export and import manually</td>
+</tr>
+<tr>
+<td>You clear your browser’s site data or cache</td>
+<td><strong>Your OrthoTrack data will be deleted</strong> — always keep
+a backup</td>
+</tr>
+<tr>
+<td>You uninstall and reinstall Chrome</td>
+<td>Data may be lost — always keep a backup</td>
+</tr>
+</tbody>
+</table>
+<h3 id="backing-up-your-data">Backing up your data</h3>
+<p>Because data is stored locally, <strong>you are responsible for your
+own backups</strong>.</p>
+<p>Go to <strong>Settings → Export All Data</strong> to download a
+complete backup as a JSON file. Store it somewhere safe — Google Drive,
+an encrypted USB drive, or email it to yourself. Do this at least
+quarterly.</p>
+<p>To restore from a backup: <strong>Settings → Import Data</strong>,
+then select your backup file.</p>
+<h3 id="patient-data-and-gdpr">Patient data and GDPR</h3>
+<p>OrthoTrack stores patient identifiers (ID numbers and initials) as
+part of the NHS and private treatment records. As a registered dental
+professional, you are a <strong>data controller</strong> under UK GDPR
+for this information.</p>
+<p><strong>Recommendations:</strong> - Use patient ID numbers and
+initials only — do not enter full names, dates of birth, or NHS numbers.
+- Make sure the device you use OrthoTrack on is password-protected and
+has full-disk encryption enabled (on by default on modern Macs and
+Windows 11 devices). - If you stop using a device, go to
+<strong>Settings → Clear All Data</strong> before disposing of or
+transferring the device. - Consider noting OrthoTrack in your practice’s
+data register as a locally-held processing tool.</p>
+<p>If you have questions about your GDPR obligations, speak to your
+practice’s data protection lead or the Information Commissioner’s Office
+(ICO): ico.org.uk.</p>
+<hr />
+<h2 id="before-you-start">Before You Start</h2>
+<p>You will need:</p>
+<ul>
+<li>A modern web browser. <strong>Google Chrome</strong> or
+<strong>Microsoft Edge</strong> are recommended. Safari and Firefox will
+also work.</li>
+<li>The URL or address where OrthoTrack is hosted (your developer will
+have given you this, or you will have set it up yourself following the
+README).</li>
+<li>Your <strong>HMRC Government Gateway login</strong> — only needed if
+you plan to use the Making Tax Digital (MTD) quarterly submission
+feature. You can set the app up and use it fully without this.</li>
+</ul>
+<hr />
+<h2 id="first-time-setup">First-Time Setup</h2>
+<p>When you open OrthoTrack for the first time, it will be empty. Follow
+these steps before you start entering any patient or income data.</p>
+<h3 id="add-your-practices">1. Add Your Practice(s)</h3>
+<p>Go to <strong>Settings</strong> in the left-hand menu.</p>
+<p>Under <strong>Practices</strong>, click <strong>Add Practice</strong>
+and fill in:</p>
+<ul>
+<li><strong>Practice name</strong> — e.g. “Mapletree Orthodontics” or
+“Monday practice”</li>
+<li><strong>NHS percentage</strong> — the percentage of your gross NHS
+income that is paid to you (after the practice takes its share)</li>
+<li><strong>Private percentage</strong> — the percentage of private fees
+you retain</li>
+<li><strong>Materials percentage</strong> — the percentage deducted for
+lab and materials costs (if this is taken at practice level rather than
+billed separately)</li>
+<li><strong>Lab percentage</strong> — any separate lab cost
+deduction</li>
+</ul>
+<p>These percentages are used throughout the app to calculate your net
+income automatically. If you are unsure of the exact split, check your
+associate agreement or ask your practice manager.</p>
+<p>Repeat for each practice you work at.</p>
+<h3 id="set-your-gdc-cpd-cycle-dates">2. Set Your GDC CPD Cycle
+Dates</h3>
+<p>Still in <strong>Settings</strong>, find <strong>CPD
+Cycle</strong>.</p>
+<p>Enter the start and end dates of your current GDC five-year CPD
+cycle. This allows the CPD Tracker to show how many hours you have
+completed and how many remain across the full cycle.</p>
+<p>If you are unsure of your cycle dates, log in to the <a
+href="https://www.gdc-uk.org">GDC website</a> — your cycle start date is
+shown in your account.</p>
+<h3 id="set-your-annual-uoa-requirement">3. Set Your Annual UOA
+Requirement</h3>
+<p>In <strong>Settings</strong>, find <strong>UOA Target</strong>.</p>
+<p>Enter your annual UOA (Units of Orthodontic Activity) target as set
+out in your NHS contract. This figure is used to calculate your progress
+in the UOA Tracker view.</p>
+<p>If you work at more than one NHS practice, enter the combined annual
+target.</p>
+<hr />
+<h2 id="your-monthly-workflow">Your Monthly Workflow</h2>
+<p>Once set up, OrthoTrack is designed to take around 15–30 minutes per
+month to keep up to date.</p>
+<p>The full step-by-step process is in the <a
+href="monthly-workflow.md">Monthly Workflow guide</a>. In summary:</p>
+<ol type="1">
+<li>Update patient records (Ortho NHS and Ortho Private views)</li>
+<li>Enter your monthly income totals (Monthly Input)</li>
+<li>Log any new expenses (Expense Log)</li>
+<li>Log CPD and travel if applicable</li>
+<li>Enter your NHS pension deduction from your payslip</li>
+<li>Review the Dashboard</li>
+</ol>
+<hr />
+<h2 id="understanding-the-pl">Understanding the P&amp;L</h2>
+<p>The <strong>P&amp;L view</strong> (Profit and Loss) gives you a
+monthly and cumulative view of your finances as a self-employed
+associate. Here is what each line means in plain English:</p>
+<table>
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 78%" />
+</colgroup>
+<thead>
+<tr>
+<th>Term</th>
+<th>What it means for you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Turnover</strong></td>
+<td>Your total gross income — NHS income, private fees, and any locum
+work, before any deductions</td>
+</tr>
+<tr>
+<td><strong>Cost of Sales</strong></td>
+<td>Direct costs tied to earning that income — primarily lab fees and
+materials. If the practice deducts these from your gross, they appear
+here</td>
+</tr>
+<tr>
+<td><strong>Gross Profit</strong></td>
+<td>Turnover minus Cost of Sales. This is what you actually earned from
+clinical work after direct costs</td>
+</tr>
+<tr>
+<td><strong>Overheads</strong></td>
+<td>Your business running costs — professional indemnity, GDC
+registration, CPD courses, travel, equipment, accountancy fees</td>
+</tr>
+<tr>
+<td><strong>Net Profit</strong></td>
+<td>Gross Profit minus Overheads. This is your taxable profit — the
+figure your accountant and HMRC will use</td>
+</tr>
+</tbody>
+</table>
+<p>Your net profit is the most important number in the app. It is what
+drives your tax estimate.</p>
+<hr />
+<h2 id="cpd-tracker">CPD Tracker</h2>
+<p>The CPD Tracker helps you stay on top of your GDC continuing
+professional development requirements.</p>
+<p><strong>How to log CPD:</strong></p>
+<ol type="1">
+<li>Go to <strong>CPD Tracker</strong></li>
+<li>Click <strong>Add Entry</strong></li>
+<li>Fill in the date, activity title, provider, number of hours, and the
+GDC learning outcome</li>
+</ol>
+<p><strong>GDC learning outcomes — what they mean:</strong></p>
+<table>
+<colgroup>
+<col style="width: 37%" />
+<col style="width: 62%" />
+</colgroup>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A</strong></td>
+<td>Effective communication with patients, the dental team, and
+others</td>
+</tr>
+<tr>
+<td><strong>B</strong></td>
+<td>Effective management of yourself, your business, and your team</td>
+</tr>
+<tr>
+<td><strong>C</strong></td>
+<td>Maintenance and development of knowledge and skill</td>
+</tr>
+<tr>
+<td><strong>D</strong></td>
+<td>Maintenance of patient safety and clinical effectiveness</td>
+</tr>
+</tbody>
+</table>
+<p>You can also link CPD entries to a <strong>PDP (Personal Development
+Plan) goal</strong>. This is optional, but it helps you demonstrate to
+the GDC that your CPD is relevant and planned.</p>
+<p><strong>Evidence</strong>: OrthoTrack reminds you to note where your
+evidence is held (e.g. certificate saved in Google Drive, folder on
+desktop). The GDC may audit your CPD, so keeping evidence is
+important.</p>
+<hr />
+<h2 id="nhs-pension-checker">NHS Pension Checker</h2>
+<p>As an NHS associate, a portion of your NHS earnings is deducted as
+<strong>superannuation</strong> — your contribution to the NHS Pension
+Scheme. This is calculated as a percentage of your <strong>pensionable
+pay</strong>.</p>
+<p><strong>What superannuation is</strong>: It is not a fee or a tax. It
+is your pension contribution, which builds up your NHS Pension
+entitlement. The rate you pay depends on your earnings tier.</p>
+<p><strong>How to use the NHS Pension Checker:</strong></p>
+<ol type="1">
+<li>Find your NHS payslip for the month</li>
+<li>Note your <strong>pensionable pay</strong> (your gross NHS income
+before deductions) and the <strong>superannuation amount</strong>
+actually deducted</li>
+<li>Go to <strong>NHS Pension</strong> in OrthoTrack</li>
+<li>Enter both figures</li>
+</ol>
+<p>OrthoTrack will calculate what the deduction <em>should</em> be based
+on the current NHS Pension contribution tiers, and compare it to what
+was actually deducted.</p>
+<p><strong>Traffic lights:</strong></p>
+<ul>
+<li><strong>Green</strong> — the deduction matches what is expected. No
+action needed.</li>
+<li><strong>Amber</strong> — minor discrepancy. Worth noting; check next
+month.</li>
+<li><strong>Red</strong> — significant discrepancy. Contact your
+practice manager or the NHS Pension helpline to investigate.</li>
+</ul>
+<hr />
+<h2 id="uoa-tracker">UOA Tracker</h2>
+<p><strong>UOAs (Units of Orthodontic Activity)</strong> are the measure
+used by NHS England to value orthodontic treatment. Your contract
+specifies how many UOAs you are expected to deliver each year.</p>
+<p><strong>How to read the UOA Tracker:</strong></p>
+<ul>
+<li>The tracker shows your UOAs delivered each month alongside your
+annual target</li>
+<li>A progress bar shows how far through your contract year you are and
+how many UOAs you have completed</li>
+<li>If your rate is behind target, the tracker will flag this so you can
+plan accordingly</li>
+</ul>
+<p>Falling significantly below target can trigger a clawback from NHS
+England, so it is worth monitoring this monthly rather than only at
+year-end.</p>
+<hr />
+<h2 id="tax-calculator">Tax Calculator</h2>
+<p>The Tax Calculator uses your P&amp;L figures to estimate:</p>
+<ul>
+<li>Your income tax liability (based on current tax year rates and your
+personal allowance)</li>
+<li>Your Class 4 National Insurance contributions</li>
+<li>A recommended amount to set aside each month</li>
+</ul>
+<p><strong>Important</strong>: These are <strong>estimates
+only</strong>. OrthoTrack does not know your full financial picture —
+other income sources, pension contributions you make personally, tax
+reliefs you are entitled to, or prior year adjustments. Always forward
+your quarterly figures to your accountant before making any payments to
+HMRC.</p>
+<hr />
+<h2 id="making-tax-digital">Making Tax Digital</h2>
+<p><strong>Making Tax Digital for Income Tax Self Assessment (MTD
+ITSA)</strong> is a government requirement for self-employed people to
+report income to HMRC quarterly using approved software, rather than
+through a single annual self-assessment return.</p>
+<p><strong>When it applies</strong>: MTD ITSA applies to you if your
+self-employed income is above £10,000 per year. From April 2026,
+quarterly digital reporting will be mandatory for most associates.</p>
+<p><strong>What OrthoTrack does</strong>: Once connected to HMRC, the
+Tax Calculator view can submit your quarterly income and expense summary
+directly to HMRC at the end of each quarter.</p>
+<p><strong>To get connected</strong>: You will need to register
+OrthoTrack with HMRC’s Developer Hub. This is a one-time process. Full
+instructions are in the <a href="hmrc-registration.md">HMRC Registration
+guide</a>.</p>
+<hr />
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p><strong>The figures look wrong</strong></p>
+<ol type="1">
+<li>Go to <strong>Settings</strong> and check that your practice
+percentages are correct. A wrong NHS % is the most common cause of
+incorrect income calculations.</li>
+<li>Check the Monthly Input view for the relevant month — make sure
+gross income figures have been entered correctly.</li>
+<li>If you have recently changed browsers or devices, your data will not
+have carried over (data is stored locally in each browser).</li>
+</ol>
+<p><strong>I can’t see my data on a different device</strong></p>
+<p>OrthoTrack stores data in your browser’s local storage. Data entered
+on your work laptop will not appear on your home computer, and vice
+versa. Use <strong>Settings → Export All Data</strong> to download a
+backup file, and <strong>Settings → Import Data</strong> to load it on
+another device.</p>
+<p><strong>I accidentally deleted something</strong></p>
+<p>OrthoTrack does not have an undo function. If you export your data
+regularly (quarterly at minimum), you can restore from a backup via
+Settings → Import Data.</p>
+<p><strong>The app seems slow or something is not loading</strong></p>
+<p>Try a hard refresh: press <code>Ctrl + Shift + R</code> (Windows) or
+<code>Cmd + Shift + R</code> (Mac). If the problem persists, clear your
+browser cache for the app’s URL and reload.</p>
+</body>
+</html>

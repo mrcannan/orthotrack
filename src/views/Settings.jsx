@@ -25,6 +25,14 @@ import {
   getAllSettings,
   getAll,
   add,
+  getBracketFees,
+  addBracketFee,
+  updateBracketFee,
+  deleteBracketFee,
+  getUOARates,
+  addUOARate,
+  updateUOARate,
+  deleteUOARate,
 } from '../data/storage'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -44,7 +52,11 @@ const STORE_NAMES = [
   'pdp',
   'pension',
   'settings',
+  'uoa_rates',
+  'bracket_fees',
 ]
+
+const MATERIAL_OPTIONS = ['Metal', 'Ceramic']
 
 function useDebounce(fn, delay) {
   const timer = useRef(null)
@@ -56,6 +68,12 @@ function useDebounce(fn, delay) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [fn, delay],
   )
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—'
+  const d = new Date(dateStr + 'T00:00:00')
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 // ─── Section card ─────────────────────────────────────────────────────────────
@@ -242,6 +260,99 @@ function PracticeModal({ initial, onSave, onClose }) {
   )
 }
 
+// ─── Bracket Fee Modal ───────────────────────────────────────────────────────
+
+function BracketFeeModal({ initial, onSave, onClose }) {
+  const [material, setMaterial] = useState(initial ? initial.material : 'Metal')
+  const [costPerArch, setCostPerArch] = useState(initial ? initial.costPerArch : '')
+  const [effectiveFrom, setEffectiveFrom] = useState(initial ? initial.effectiveFrom : '')
+  const [effectiveTo, setEffectiveTo] = useState(initial?.effectiveTo || '')
+  const [error, setError] = useState('')
+
+  function handleSave() {
+    if (!costPerArch || Number(costPerArch) <= 0) { setError('Cost per arch must be greater than 0.'); return }
+    if (!effectiveFrom) { setError('Effective from date is required.'); return }
+    if (effectiveTo && effectiveTo < effectiveFrom) { setError('Effective to must be after effective from.'); return }
+
+    onSave({
+      ...(initial ? { id: initial.id } : {}),
+      material,
+      costPerArch: Number(costPerArch),
+      effectiveFrom,
+      effectiveTo: effectiveTo || null,
+    })
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 shadow-2xl p-6">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-semibold text-gray-900 dark:text-white">
+            {initial ? 'Edit Bracket Fee' : 'Add Bracket Fee'}
+          </h3>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+            <X size={18} />
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-4 flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 px-3 py-2">
+            <AlertTriangle size={14} className="text-red-600 dark:text-red-400 shrink-0" />
+            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <Field label="Material">
+            <select
+              value={material}
+              onChange={(e) => setMaterial(e.target.value)}
+              className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              {MATERIAL_OPTIONS.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Cost Per Arch (£)">
+            <NumInput
+              value={costPerArch}
+              onChange={(e) => setCostPerArch(e.target.value)}
+              min="0"
+              step="0.01"
+              prefix="£"
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Effective From">
+              <TextInput
+                type="date"
+                value={effectiveFrom}
+                onChange={(e) => setEffectiveFrom(e.target.value)}
+              />
+            </Field>
+            <Field label="Effective To" hint="Leave blank if current">
+              <TextInput
+                type="date"
+                value={effectiveTo}
+                onChange={(e) => setEffectiveTo(e.target.value)}
+              />
+            </Field>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 mt-6">
+          <GhostBtn onClick={onClose}>Cancel</GhostBtn>
+          <PrimaryBtn onClick={handleSave}>
+            <Save size={14} />
+            {initial ? 'Update' : 'Add Fee'}
+          </PrimaryBtn>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 // ─── Clear All Dialog ─────────────────────────────────────────────────────────
 
 function ClearConfirmDialog({ onConfirm, onClose }) {
@@ -309,6 +420,8 @@ export default function Settings() {
   const [modalMode, setModalMode] = useState(null) // null | 'add' | 'edit'
   const [editingPractice, setEditingPractice] = useState(null)
   const [showClearDialog, setShowClearDialog] = useState(false)
+  const [bracketModal, setBracketModal] = useState(null) // null | 'add' | 'edit'
+  const [editingBracketFee, setEditingBracketFee] = useState(null)
 
   // Toast
   const [toast, setToast] = useState(null)
@@ -318,13 +431,16 @@ export default function Settings() {
   const [cpdStart, setCpdStart] = useState('')
   const [cpdEnd, setCpdEnd] = useState('')
   const [annualUOA, setAnnualUOA] = useState('')
-  const [uoaRate, setUoaRate] = useState('')
-  const [weeklyUOATarget, setWeeklyUOATarget] = useState('')
   const [taxYearOverride, setTaxYearOverride] = useState('')
   const [personalPension, setPersonalPension] = useState('')
+  const [privateIncomeGoal, setPrivateIncomeGoal] = useState('')
+  const [accountingBasis, setAccountingBasis] = useState('cash')
   const [hmrcMode, setHmrcMode] = useState(() => localStorage.getItem('hmrc_mode') || 'sandbox')
   const [hmrcClientId, setHmrcClientId] = useState(() => localStorage.getItem('hmrc_client_id') || '')
   const [hmrcNino, setHmrcNino] = useState(() => localStorage.getItem('hmrc_nino') || '')
+
+  // Bracket fees
+  const [bracketFees, setBracketFees] = useState([])
 
   // Data management
   const [importing, setImporting] = useState(false)
@@ -337,12 +453,20 @@ export default function Settings() {
       if (s.cpdCycleStart) setCpdStart(s.cpdCycleStart)
       if (s.cpdCycleEnd) setCpdEnd(s.cpdCycleEnd)
       if (s.annualUOARequirement != null) setAnnualUOA(String(s.annualUOARequirement))
-      if (s.uoaRate != null) setUoaRate(String(s.uoaRate))
-      if (s.weeklyUOATarget != null) setWeeklyUOATarget(String(s.weeklyUOATarget))
       if (s.taxYearOverride) setTaxYearOverride(s.taxYearOverride)
       if (s.personalPension != null) setPersonalPension(String(s.personalPension))
+      if (s.privateIncomeGoal != null) setPrivateIncomeGoal(String(s.privateIncomeGoal))
+      if (s.accountingBasis) setAccountingBasis(s.accountingBasis)
     })
   }, [])
+
+  // Load bracket fees
+  const loadBracketFees = useCallback(async () => {
+    const fees = await getBracketFees()
+    setBracketFees(fees)
+  }, [])
+
+  useEffect(() => { loadBracketFees() }, [loadBracketFees])
 
   // Auto-save helper
   const debouncedSave = useDebounce(async (key, value) => {
@@ -379,6 +503,29 @@ export default function Settings() {
     await deletePractice(id)
     await refreshPractices()
     showToast('Practice deleted')
+  }
+
+  // ── Bracket Fee CRUD ──────────────────────────────────────────────────────
+
+  async function handleAddBracketFee(form) {
+    await addBracketFee(form)
+    await loadBracketFees()
+    setBracketModal(null)
+    showToast('Bracket fee added')
+  }
+
+  async function handleUpdateBracketFee(form) {
+    await updateBracketFee(form)
+    await loadBracketFees()
+    setBracketModal(null)
+    setEditingBracketFee(null)
+    showToast('Bracket fee updated')
+  }
+
+  async function handleDeleteBracketFee(id) {
+    await deleteBracketFee(id)
+    await loadBracketFees()
+    showToast('Bracket fee deleted')
   }
 
   // ── GDC Cycle Dates save ────────────────────────────────────────────────────
@@ -436,6 +583,7 @@ export default function Settings() {
         }
       }
       await refreshPractices()
+      await loadBracketFees()
       showToast('Data imported successfully')
     } catch (err) {
       showToast('Import failed: ' + err.message, 'error')
@@ -449,7 +597,6 @@ export default function Settings() {
 
   async function handleClearAll() {
     try {
-      // Delete and recreate the database by clearing all stores
       for (const store of STORE_NAMES) {
         const { openDB } = await import('../data/schema.js')
         const db = await openDB()
@@ -458,6 +605,7 @@ export default function Settings() {
         await tx.done
       }
       await refreshPractices()
+      await loadBracketFees()
       setShowClearDialog(false)
       showToast('All data cleared')
     } catch (err) {
@@ -490,7 +638,7 @@ export default function Settings() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Settings</h1>
         <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-          Configure practices, HMRC integration and app preferences
+          Configure practices, fees, HMRC integration and app preferences
         </p>
       </div>
 
@@ -548,7 +696,6 @@ export default function Settings() {
         <PrimaryBtn
           onClick={() => setModalMode('add')}
           disabled={practices.length >= 3}
-          className={practices.length >= 3 ? '' : ''}
         >
           <Plus size={14} />
           Add Practice
@@ -559,6 +706,110 @@ export default function Settings() {
             Maximum 3 practices allowed
           </p>
         )}
+      </Section>
+
+      {/* ── Bracket Fee Management ───────────────────────────────────────────── */}
+      <Section title="Bracket Fees (Materials)" icon={null}>
+        {bracketFees.length === 0 ? (
+          <p className="text-sm text-gray-400 dark:text-gray-500 mb-4">No bracket fees configured yet.</p>
+        ) : (
+          <div className="overflow-x-auto mb-4">
+            <table className="w-full text-sm">
+              <thead className="border-b border-gray-200 dark:border-gray-700">
+                <tr>
+                  {['Material', 'Cost Per Arch (£)', 'Effective From', 'Effective To', ''].map((h) => (
+                    <th
+                      key={h}
+                      className="pb-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 pr-3 last:pr-0"
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
+                {bracketFees.map((f) => (
+                  <tr key={f.id}>
+                    <td className="py-2.5 pr-3 font-medium text-gray-900 dark:text-white">{f.material}</td>
+                    <td className="py-2.5 pr-3 text-gray-600 dark:text-gray-400">£{Number(f.costPerArch).toFixed(2)}</td>
+                    <td className="py-2.5 pr-3 text-gray-600 dark:text-gray-400">{formatDate(f.effectiveFrom)}</td>
+                    <td className="py-2.5 pr-3 text-gray-600 dark:text-gray-400">
+                      {f.effectiveTo ? formatDate(f.effectiveTo) : (
+                        <span className="inline-flex items-center rounded-full bg-green-100 dark:bg-green-900/30 px-2 py-0.5 text-xs font-medium text-green-700 dark:text-green-400">
+                          Current
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2.5">
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => { setEditingBracketFee(f); setBracketModal('edit') }}
+                          className="text-blue-500 hover:text-blue-700 dark:hover:text-blue-300"
+                          title="Edit"
+                        >
+                          <Pencil size={14} />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteBracketFee(f.id)}
+                          className="text-red-500 hover:text-red-700 dark:hover:text-red-300"
+                          title="Delete"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <PrimaryBtn onClick={() => setBracketModal('add')}>
+          <Plus size={14} />
+          Add Bracket Fee
+        </PrimaryBtn>
+        <p className="mt-3 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+          <Info size={11} />
+          Set bracket fees per arch. When multiple rates exist, the system uses the correct fee based on the patient's treatment date.
+        </p>
+      </Section>
+
+      {/* ── UOA Targets ──────────────────────────────────────────────────────── */}
+      <Section title="UOA Targets" icon={null}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Annual UOA Requirement">
+            <NumInput
+              value={annualUOA}
+              onChange={(e) => handleSettingChange('annualUOARequirement', Number(e.target.value), setAnnualUOA)}
+              min="0"
+            />
+          </Field>
+        </div>
+        <p className="mt-3 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+          <Info size={11} />
+          Manage UOA rates in UOA Tracker &rarr; Rate History
+        </p>
+        <p className="mt-1 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+          <Info size={11} />
+          Changes auto-save after 500ms
+        </p>
+      </Section>
+
+      {/* ── Private Income Goal ──────────────────────────────────────────────── */}
+      <Section title="Private Income Goal" icon={null}>
+        <Field label="Annual Private Income Goal (£)" hint="Target annual income from private treatments">
+          <NumInput
+            value={privateIncomeGoal}
+            onChange={(e) => handleSettingChange('privateIncomeGoal', Number(e.target.value), setPrivateIncomeGoal)}
+            min="0"
+            step="100"
+            prefix="£"
+          />
+        </Field>
+        <p className="mt-2 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+          <Info size={11} />
+          Changes auto-save after 500ms
+        </p>
       </Section>
 
       {/* ── GDC Cycle Dates ───────────────────────────────────────────────────── */}
@@ -583,39 +834,6 @@ export default function Settings() {
           <Save size={14} />
           Save Dates
         </GhostBtn>
-      </Section>
-
-      {/* ── UOA Targets ──────────────────────────────────────────────────────── */}
-      <Section title="UOA Targets" icon={null}>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Field label="Annual UOA Requirement">
-            <NumInput
-              value={annualUOA}
-              onChange={(e) => handleSettingChange('annualUOARequirement', Number(e.target.value), setAnnualUOA)}
-              min="0"
-            />
-          </Field>
-          <Field label="UOA Rate (£)">
-            <NumInput
-              value={uoaRate}
-              onChange={(e) => handleSettingChange('uoaRate', Number(e.target.value), setUoaRate)}
-              min="0"
-              step="0.01"
-              prefix="£"
-            />
-          </Field>
-          <Field label="Weekly UOA Target">
-            <NumInput
-              value={weeklyUOATarget}
-              onChange={(e) => handleSettingChange('weeklyUOATarget', Number(e.target.value), setWeeklyUOATarget)}
-              min="0"
-            />
-          </Field>
-        </div>
-        <p className="mt-2 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
-          <Info size={11} />
-          Changes auto-save after 500ms
-        </p>
       </Section>
 
       {/* ── Tax Settings ──────────────────────────────────────────────────────── */}
@@ -645,43 +863,31 @@ export default function Settings() {
         </div>
       </Section>
 
-      {/* ── Data Management ──────────────────────────────────────────────────── */}
-      <Section title="Data Management" icon={null}>
-        <div className="flex flex-wrap gap-3">
-          <GhostBtn onClick={handleExport}>
-            <Download size={14} />
-            Export All Data
-          </GhostBtn>
-          <GhostBtn onClick={() => fileRef.current?.click()}>
-            {importing ? (
-              <>
-                <Loader2 size={14} className="animate-spin" />
-                Importing…
-              </>
-            ) : (
-              <>
-                <Upload size={14} />
-                Import Data
-              </>
-            )}
-          </GhostBtn>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json"
-            className="hidden"
-            onChange={handleImport}
-          />
-          <DangerBtn onClick={() => setShowClearDialog(true)}>
-            <Trash2 size={14} />
-            Clear All Data
-          </DangerBtn>
+      {/* ── Accounting Method ────────────────────────────────────────────────── */}
+      <Section title="Accounting Method" icon={null}>
+        <div className="flex items-center gap-6 mt-1">
+          {[
+            { value: 'cash', label: 'Cash Basis' },
+            { value: 'accrual', label: 'Accrual Basis' },
+          ].map((opt) => (
+            <label key={opt.value} className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                value={opt.value}
+                checked={accountingBasis === opt.value}
+                onChange={() => handleSettingChange('accountingBasis', opt.value, setAccountingBasis)}
+                className="text-blue-600"
+              />
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {opt.label}
+              </span>
+            </label>
+          ))}
         </div>
-        <div className="mt-3 space-y-1 text-xs text-gray-400 dark:text-gray-500">
-          <p>Export: downloads all IndexedDB stores as a single JSON file.</p>
-          <p>Import: merges the JSON file into your existing data (duplicates skipped).</p>
-          <p className="text-red-500 dark:text-red-400">Clear: permanently deletes everything stored in this browser.</p>
-        </div>
+        <p className="mt-3 text-xs text-gray-400 dark:text-gray-500 flex items-center gap-1">
+          <Info size={11} />
+          Cash basis records income when received. Accrual records income when earned. Most self-employed dentists use cash basis.
+        </p>
       </Section>
 
       {/* ── HMRC Settings ────────────────────────────────────────────────────── */}
@@ -700,7 +906,7 @@ export default function Settings() {
                   />
                   <span className={`text-sm capitalize font-medium ${m === 'production' ? 'text-red-600 dark:text-red-400' : 'text-gray-700 dark:text-gray-300'}`}>
                     {m}
-                    {m === 'production' && ' ⚠'}
+                    {m === 'production' && ' !'}
                   </span>
                 </label>
               ))}
@@ -730,6 +936,45 @@ export default function Settings() {
         </div>
       </Section>
 
+      {/* ── Data Management ──────────────────────────────────────────────────── */}
+      <Section title="Data Management" icon={null}>
+        <div className="flex flex-wrap gap-3">
+          <GhostBtn onClick={handleExport}>
+            <Download size={14} />
+            Export All Data
+          </GhostBtn>
+          <GhostBtn onClick={() => fileRef.current?.click()}>
+            {importing ? (
+              <>
+                <Loader2 size={14} className="animate-spin" />
+                Importing...
+              </>
+            ) : (
+              <>
+                <Upload size={14} />
+                Import Data
+              </>
+            )}
+          </GhostBtn>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            className="hidden"
+            onChange={handleImport}
+          />
+          <DangerBtn onClick={() => setShowClearDialog(true)}>
+            <Trash2 size={14} />
+            Clear All Data
+          </DangerBtn>
+        </div>
+        <div className="mt-3 space-y-1 text-xs text-gray-400 dark:text-gray-500">
+          <p>Export: downloads all IndexedDB stores as a single JSON file.</p>
+          <p>Import: merges the JSON file into your existing data (duplicates skipped).</p>
+          <p className="text-red-500 dark:text-red-400">Clear: permanently deletes everything stored in this browser.</p>
+        </div>
+      </Section>
+
       {/* ── App Info ─────────────────────────────────────────────────────────── */}
       <div className="pt-2 text-center text-xs text-gray-400 dark:text-gray-500">
         OrthoTrack v1.0 &nbsp;|&nbsp; Built with React + Vite &nbsp;|&nbsp; Data stored locally in your browser
@@ -744,6 +989,19 @@ export default function Settings() {
           initial={editingPractice}
           onSave={handleUpdatePractice}
           onClose={() => { setModalMode(null); setEditingPractice(null) }}
+        />
+      )}
+      {bracketModal === 'add' && (
+        <BracketFeeModal
+          onSave={handleAddBracketFee}
+          onClose={() => setBracketModal(null)}
+        />
+      )}
+      {bracketModal === 'edit' && editingBracketFee && (
+        <BracketFeeModal
+          initial={editingBracketFee}
+          onSave={handleUpdateBracketFee}
+          onClose={() => { setBracketModal(null); setEditingBracketFee(null) }}
         />
       )}
       {showClearDialog && (
